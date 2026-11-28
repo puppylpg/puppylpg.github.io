@@ -209,7 +209,7 @@ Portainer 不是 Docker 的父进程，它只是拿到了宿主机 Docker Engine
 ```mermaid
 flowchart LR
     User[浏览器] --> Portainer[Portainer 容器]
-    Portainer --> Sock[/var/run/docker.sock]
+    Portainer --> Sock["/var/run/docker.sock"]
     Sock --> Engine[宿主机 Docker Engine]
     Engine --> C1[其他容器]
     Engine --> C2[镜像/网络/volume]

@@ -766,7 +766,66 @@ docker-compose down
 
 也可以使用portainer来维护docker compose，直接在上面启动stack即可。
 
+## 用 Compose 把论文下载服务接到 paper.puppylpg.top
 
+[linXiv-web](https://github.com/ToledoEM/linXiv-web) 的原版网页就能接收 PDF 直链。把链接贴到 **Add paper**，由 VPS 把文件下载到磁盘，之后可以从文献库打开 PDF，保存到自己的电脑。
+
+这个服务复用前面搭好的 `nginx-proxy` 和 `acme-companion`。先在 Cloudflare 把 `paper.puppylpg.top` 指向 VPS，再把下面的配置保存到 `~/docker/compose/linxiv-web/compose.yaml`。域名能找到论文容器，靠的是三项环境变量：
+
+- `VIRTUAL_HOST` 告诉 `nginx-proxy` 哪个域名的请求要交给论文服务。
+- `VIRTUAL_PORT` 指向容器内监听的 `8000` 端口。两个容器共享默认的 `bridge` 网络，公网只需要访问 Nginx 的 HTTPS 入口。
+- `LETSENCRYPT_HOST` 告诉 `acme-companion` 为哪个域名申请和续签证书。
+
+```yaml
+services:
+  papers:
+    image: ghcr.io/toledoem/linxiv-web:0.1.4@sha256:5e080a3989bedabb4125b7927593309f15634560234a84620f86ec88197ea760
+    container_name: linxiv-web
+    network_mode: bridge
+    restart: unless-stopped
+    mem_limit: 384m
+    memswap_limit: 512m
+    pids_limit: 128
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      VIRTUAL_HOST: paper.puppylpg.top
+      VIRTUAL_PORT: "8000"
+      LETSENCRYPT_HOST: paper.puppylpg.top
+      LINXIV_WEB_COOKIE_SECURE: "true"
+      LINXIV_WEB_ALLOW_EXTERNAL: "true"
+      LINXIV_WEB_TRUSTED_PROXIES: "172.17.0.6"
+    volumes:
+      - ./data:/data
+      - ./pdfs:/pdfs
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+```
+
+`172.17.0.6` 是这次部署时 **nginx-proxy 容器在 bridge 网络上的 IP**。在自己的机器上，用 `docker inspect nginx-proxy` 查看 `NetworkSettings.Networks.bridge.IPAddress`，把实际值填进 `LINXIV_WEB_TRUSTED_PROXIES`。如果代理容器重建后换了 IP，这里也要更新。
+
+首次部署时，在 Compose 文件所在目录准备数据目录并设置登录密码。镜像以 UID 1000 运行，需要对两个目录有写权限。本机的部署用户正好是 UID 1000：
+
+```bash
+cd ~/docker/compose/linxiv-web
+mkdir -p -m 700 data pdfs
+docker compose run --rm --no-deps papers python -m app reset-password
+docker compose up -d --wait --wait-timeout 95
+```
+
+之后用已有镜像重建服务，只需执行下面两行。原密码和文献记录保存在 `./data`，已下载的 PDF 保存在 `./pdfs`：
+
+```bash
+cd ~/docker/compose/linxiv-web
+docker compose up -d --pull never --wait --wait-timeout 95
+```
+
+## 让 nginx-proxy 接入 Compose 项目的独立网络
 
 用docker compose起的服务和直接起container区别不大。但是有一点需要注意：**如果compose启动的service绑定到了自己的network上，而非默认的bridge，那么nginx-proxy无法访问到他们，无法为他们生成反向代理！**
 
