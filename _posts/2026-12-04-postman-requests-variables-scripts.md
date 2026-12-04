@@ -1,7 +1,7 @@
 ---
 title: "Postman 使用教程：请求、变量、环境与脚本"
 date: 2026-12-04 11:22:33 +0800
-categories: [ai, tools]
+categories: [tech, tools]
 tags: [postman, api, mcp, debugging]
 description: "以读取文档的 HTTP MCP 请求为例，学习在 Postman 中发送请求、复用环境配置、就地修改变量，以及查看和编写请求前脚本。"
 ---
