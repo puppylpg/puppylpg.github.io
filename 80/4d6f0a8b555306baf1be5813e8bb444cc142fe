@@ -1,0 +1,21 @@
+_ai/2026-12-06-ai-trends-2026-12.md
+  s_9f935a05f8c573::t_6d46a70ab02b63 1-1392
+_wiki/ai-llm-agent.md
+  s_9f935a05f8c573::t_c44335db0c481e 142
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8-2612060142.70",
+  "base_commit_sha": "804d6f0a8b555306baf1be5813e8bb444cc142fe",
+  "prompts": {},
+  "sessions": {
+    "s_9f935a05f8c573": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24b21-402b-7993-8757-9df03fcb7a7a",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "puppylpg <shininglhb@163.com>"
+    }
+  }
+}
