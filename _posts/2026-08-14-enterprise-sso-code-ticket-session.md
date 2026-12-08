@@ -3,175 +3,166 @@ title: "从原理到实操：企业 SSO 的角色、配置与完整登录流程"
 date: 2026-08-14 20:00:33 +0800
 categories: [tech, security]
 tags: [sso, authentication, oidc, session, security]
-description: "先用身份登记中心和回拨电话理解企业 SSO，再沿完整时序解释各方职责、参数来源，并从 SSO 服务端视角拆解登录、Code 兑换、Ticket 校验、用户信息和退出接口。"
+description: "从酒店入住、泳馆入场和短信领房卡理解企业单点登录，再沿实际请求看一次性 Code 如何兑换 Ticket、业务后端如何校验身份并建立 Session。"
 ---
 
 1. Table of Contents, ordered
 {:toc}
 
-**SSO（Single Sign-On，单点登录）的目的，是让用户用一套企业账号访问所有已经接入的业务系统。**用户在统一身份平台完成一次认证后，只要统一登录状态仍然有效，再进入其他接入系统时通常不必重复注册、记忆另一套密码或重新登录。
+## 从住酒店理解单点登录
+{: id="先看类比时序身份登记中心如何通知业务系统"}
 
-企业因此可以集中处理账号开通与回收、密码策略、多因素认证和审计；业务系统也不必保存用户密码。不过这些都是建立在用户“一套账号通行多个系统”之上的管理和技术收益。
+### 办一次入住，为什么泳馆和健身房都能认出你？
 
-本文使用完全脱敏的名称和地址。SSO 域名、业务路径、配置变量和接口路径都是通用占位符，不对应任何具体系统。
+假设你订了三晚酒店，附近的泳馆和健身房都对住客开放。你在酒店前台出示过身份证，下午去游泳、晚上去健身，还要分别登记两次吗？两家场馆都认可酒店的入住记录，就可以请酒店确认你的住客身份。
 
-## 先看类比时序：身份登记中心如何通知业务系统
+> 员工在统一认证中心登录一次，只要这次登录仍然有效，报表系统和考勤系统都可以向它确认员工身份。这就是 **SSO（Single Sign-On，单点登录）**。企业可以集中管理密码、多因素认证、账号停用和登录审计。
+>
+> 你在报表系统点“登录”，浏览器把你带到 SSO，由 SSO 核验你的企业账号和密码。**就身份认证而言，你实际登录的是 SSO。**
+>
+> 报表后端从 SSO 取得属于本系统的身份凭据（Ticket）和用户标识，为你建立本地会话。你访问报表时，后端拿 Ticket 向 SSO 核验，确认这次请求属于哪位员工。**这就是业务上所说的“你登录了报表系统”。**
+>
+> 即使你从未用过考勤系统，只要刚才的 SSO 登录仍然有效，考勤后端也能取得自己的 Ticket，为你建立考勤系统的会话。整个过程只需在 SSO 登录一次。
 
-把 SSO 想成公司的**身份登记中心**，把一个业务系统想成只对员工开放的业务单位。业务单位不亲自检查密码，而是接受登记中心出具的身份结论。
+酒店确认你是住客。至于你的房型是否包含免费游泳，由泳馆按自己的规则决定。
 
-```mermaid
-sequenceDiagram
-    autonumber
-    actor Employee as 员工
-    participant Business as 业务系统
-    participant Registry as 身份登记中心 / SSO
+> 对应到报表系统，**身份认证**由 SSO 完成，业务后端据此知道当前登录的是哪位员工。**访问授权**由报表后端负责。员工打开某张报表时，后端按该员工的角色和数据权限决定是否返回报表内容。
 
-    Employee->>Business: 我要访问原业务页面
-    Business-->>Employee: 请先去登记中心证明身份
-    Employee->>Registry: 使用统一企业账号证明身份
-    Registry-->>Employee: 身份通过，带回一次性回执
-    Employee->>Business: 拨打预留 Callback，并交回执
-    Business->>Registry: 用系统编号和暗号核验回执
-    Registry-->>Business: 回执有效，返回员工身份
-    Business-->>Employee: 发放本系统通行证，回到原页面
-```
+### 泳馆为什么需要一张有期限的 Ticket？
 
-这张图已经包含完整骨架：用户先找业务系统，业务系统把认证交给 SSO；SSO 验明身份后发出一次性回执；业务系统再次向 SSO 核实，最后才建立自己的登录状态。
+你去游泳时，泳馆只需问酒店一句“这位客人现在还住在这里吗？”假设你订了三晚，酒店按预订日期给了三天有效的票，你却住了一晚就退了房。如果泳馆只看票面日期，剩下两天你照样能以住客身份游泳。
 
-其中，**Callback 就是后端系统预先留在 SSO 注册中心的电话号码**。用户证明完身份后，SSO 按照这个号码把登录结果送回后端系统，从而触发后端的校验流程。
+把票的有效期缩短，泳馆凭旧票继续放行的时间也会缩短。要在你退房后第一次回来游泳时就发现变化，酒店可以在退房时撤销这张票。泳馆再拿票一问，酒店就会答复“这位客人已经退房”。
 
-真实 HTTP 流程并不是 SSO 服务器直接拨打一通后台请求。SSO 返回 `302 Location`，把 Callback URL 和一次性 Code 交给浏览器，再由浏览器访问 Callback。**概念上是身份登记中心“回拨”，网络上则是浏览器替它把回执送到后端。**
+> **Ticket 是业务系统向 SSO 核实这次登录是否仍然有效时使用的凭据。** 到期是它能用的最晚时间，SSO 也可以提前撤销它。本文的报表后端在每次受保护请求上都向 SSO 校验 Ticket，因此能在撤销后的下一次请求上发现它已经失效。
 
-类比建立后，下面直接进入正式流程。后文把“登录后要回到的原页面”统一称为 `return_to`；某些专有协议可能使用其他参数名，但作用相同。
+### Ticket 的期限为什么又不能太短？
 
-## 正式流程：从访问页面到获得 Ticket
+再看正常入住的情形。你上午游了一次，午饭后又回来，仍然住在酒店。如果上午那张票还有效，泳馆拿它向酒店核实一次，你就能入场。如果票只有一分钟有效，泳馆下午就得先请酒店重发一张。住客身份没有变化，却多了一次领票手续。
 
-下面的时序展示一种企业自研的 **Code + Ticket** SSO。它不是标准 OIDC：浏览器不会收到 `id_token`，后端也不是拿 IdP 公钥离线验 JWT，而是通过 SSO 的 Code 和 Ticket 接口完成服务器间校验。
+> 你在报表系统花两分钟看完第一页，点击“下一页”。如果 Ticket 一分钟就到期，哪怕 SSO 仍然记得你、可以免输密码，浏览器也要再跳到 SSO 并返回，后端拿到新票才能继续处理请求。**让 Ticket 覆盖一段正常使用时间，后端就能拿同一张票逐次校验，省下反复领票的往返。**
 
-为了避免 Ticket 明文暴露给前端，图中采用推荐做法：后端保存 Ticket，浏览器只持有一个业务系统自己的 Session Cookie，后端再用这个 Session 找到对应 Ticket。
+### 去泳馆的路上，为什么带 Code？
+{: id="为什么先给-code再用它领-ticket"}
 
-```mermaid
-sequenceDiagram
-    autonumber
-    actor Browser as 浏览器
-    participant Entry as 统一入口 / 前端
-    participant Backend as 后端系统
-    participant SSO as 企业 SSO
+现在你还在酒店前台，准备第一次去泳馆。酒店已经确认你是住客，怎样把 Ticket 交给泳馆？最省事的办法似乎是把票递给你，让你顺路捎过去。可这张票要供泳馆反复使用。万一路上掉了，捡到的人手里就有了一份仍然有效的住客凭据。
 
-    Note over Backend,SSO: 接入前注册 SSO App ID、SSO App Key、Callback URL、Homepage URL
+酒店可以给你一张**一次性取票码（Code）**。到了泳馆，你把码交给前台。泳馆通过它和酒店之间的“私密通道”报上自己的身份和取票码，酒店核对后，直接把 Ticket 交给泳馆保管。这样，需要长期保存这张票的是泳馆，路上需要你帮忙带的只有取票码。
 
-    Browser->>Entry: GET /workspace/report?id=42
-    Entry->>Backend: 代理受保护请求
-    Backend->>Backend: 根据 Session 查找已保存的 Ticket
+> 在报表系统里，住客捎票对应的是**浏览器跟随重定向，把凭据带回业务系统**。假设 SSO 直接把 Ticket 放进回调地址，浏览器会看到下面这次跳转（示例值均为占位符）。
+> {: id="能反复使用的-ticket-如果泄露了呢"}
+>
+> ```text
+> SSO → 浏览器
+> HTTP/1.1 302 Found
+> Location: https://app.example.com/auth/callback?ticket=DEMO_TICKET
+>
+> 浏览器 → 报表后端
+> GET /auth/callback?ticket=DEMO_TICKET HTTP/1.1
+> Host: app.example.com
+> ```
+>
+> 两处 `ticket=` 后面都是完整票值。HTTPS 会加密网络传输，但浏览器仍能读到这个 URL，接收请求的网关也可能把它写进访问日志。泳馆和酒店之间的“私密通道”，对应的就是**报表后端与 SSO 之间经过应用身份验证的 HTTPS 通信**。SSO 可以在这条通道上直接把 Ticket 返回给报表后端，全程无需经过浏览器。
 
-    alt Ticket 存在且校验有效
-        Backend->>SSO: POST Ticket Validation Endpoint<br/>SSO App ID + Ticket
-        SSO-->>Backend: Ticket 有效 + 用户身份
-        Backend-->>Entry: 200 页面或业务数据
-        Entry-->>Browser: 200 页面或业务数据
-    else 没有 Ticket 或 Ticket 无效
-        opt 找到了 Ticket，但它已经失效
-            Backend->>SSO: POST Ticket Validation Endpoint<br/>SSO App ID + Ticket
-            SSO-->>Backend: Ticket 无效
-        end
-        Backend-->>Entry: 302 Location: SSO Login Endpoint<br/>app_id + return_to
-        Entry-->>Browser: 302 跳转 SSO
-        Note over Browser,Backend: 从这里到 Callback 之前，浏览器不再请求后端<br/>return_to 负责保存用户最初要访问的页面
-        Browser->>SSO: GET SSO Login Endpoint<br/>app_id + return_to
-        Note over Browser,SSO: 用户登录，或复用已有 SSO 登录状态
-        SSO-->>Browser: 302 Callback URL<br/>code + return_to
-        Note over Browser,SSO: SSO 不负责理解业务页面，只把 return_to 原样带回
-        Browser->>Entry: GET /auth/callback<br/>code + return_to
-        Entry->>Backend: 代理 Callback
-        Backend->>SSO: POST Code Exchange Endpoint<br/>SSO App ID + SSO App Key + Code
-        SSO-->>Backend: Ticket + Username
-        Backend->>Backend: 服务端保存 Ticket 和 Username<br/>创建本地 Session 映射
-        Backend-->>Entry: 302 return_to<br/>Set-Cookie: session=...
-        Entry-->>Browser: 302 + Set-Cookie
-        Browser->>Entry: GET /workspace/report?id=42<br/>Cookie: session=...
-        Entry->>Backend: 代理请求和 Cookie
-        Backend->>SSO: POST Ticket Validation Endpoint<br/>SSO App ID + Ticket
-        SSO-->>Backend: Ticket 有效 + 用户身份
-        Backend-->>Entry: 200 页面或业务数据
-        Entry-->>Browser: 200 页面或业务数据
-    end
+### 取票码也可能丢，为什么可以让住客带？
 
-    opt 用户点击统一退出
-        Browser->>Entry: GET /auth/logout
-        Entry->>Backend: 代理退出请求
-        Backend->>Backend: 清除 Ticket、Username 和本地 Session
-        Backend-->>Entry: 302 SSO Logout Endpoint<br/>SSO App ID
-        Entry-->>Browser: 302 跳转 SSO 退出
-        Browser->>SSO: GET SSO Logout Endpoint<br/>SSO App ID
-        SSO-->>Browser: 清除统一登录状态并跳回主页
-    end
-```
+你走到泳馆，前台就能当场领票。Ticket 要覆盖后面多次游泳，**Code 只需撑过从酒店到泳馆的这一趟**。假设路上掉的是取票码，过了取票时间，它就作废。如果泳馆已经领走了票，即使码上写的时限还没到，别人再捡到它也领不到第二张。
 
-先看完整图，再沿着它逐步引入每一项配置。这样每个变量都能落到一个明确的请求或响应上。
+> 浏览器收到 Code 后就会跳回报表系统，后端随即发起兑换，所以 Code 的有效期可以设得很短。SSO 验证应用身份、确认 Code 签给该应用，并在兑换成功时**一次性核销**。这样，已经用过的 Code 即使泄露也无法再兑换。尚未使用的 Code 在到期前仍然敏感，回调时还应核对它对应的是当前浏览器发起的那次登录。
+> {: id="为什么不能直接把-code-当成-ticket"}
+>
+> ```text
+> 1. SSO → 浏览器：把 Code 放进已登记的回调地址
+> HTTP/1.1 302 Found
+> Location: https://app.example.com/auth/callback?code=DEMO_CODE
+>
+> 2. 浏览器 → 报表后端：跟随跳转，递交同一个 Code
+> GET /auth/callback?code=DEMO_CODE HTTP/1.1
+> Host: app.example.com
+>
+> 3. 报表后端 → SSO：通过 HTTPS 提交 Code 和应用凭据
+> POST /api/code/exchange HTTP/1.1
+> Host: sso.example.com
+> Content-Type: application/x-www-form-urlencoded
+>
+> app_id=report&app_key=DEMO_APP_KEY&code=DEMO_CODE
+>
+> 4. SSO → 报表后端：核销 Code，把 Ticket 返回给兑换方
+> HTTP/1.1 200 OK
+> Content-Type: application/json
+>
+> {"success":true,"data":{"ticket":"DEMO_TICKET","username":"demo-user"}}
+> ```
+>
+> 这四条报文只列与兑换有关的字段。Code 随浏览器进入报表系统，Ticket 只出现在 SSO 发给报表后端的响应里。
+>
+> OAuth 2.0 将这种**通过浏览器传递授权码，再由客户端兑换访问令牌**的标准流程称为**授权码模式（Authorization Code Grant）**。本文的自研 SSO 借用了这种兑换方式，得到的是本协议的 Ticket。[OAuth 2.0 授权码模式](https://www.rfc-editor.org/rfc/rfc6749.html#section-4.1)
 
-### 第 0 步：接入注册——先留下系统身份和电话号码
+### 再看一下授权码模式在现实中的一种实际应用
 
-正式登录发生前，业务系统要先在 SSO 注册中心登记。这里第一次出现四项固定配置：
+有些酒店支持用短信验证码领取电子房卡。以 Entrava Key 为例，住客在 App 里输入入住时登记的手机号，会收到一个三分钟内有效的验证码。填入验证码，酒店签发的电子房卡就会绑定到这部手机。住客只在领卡时使用验证码，之后每次开门都使用电子房卡，直到约定的退房时间。[Entrava Key 手机房卡说明](https://openkeyhelp.zendesk.com/hc/en-us/articles/30870140832269-Entrava-Key-App-FAQ-Hotel)
+{: id="再看酒店的电子房卡"}
 
-| 注册配置 | 类比 | 谁保管 | 后面在哪里使用 |
-|---|---|---|---|
-| SSO App ID | 业务单位编号 | SSO、后端系统；可以出现在浏览器 URL | 发起登录、校验 Ticket、兑换 Code、统一退出 |
-| SSO App Key | 双方约定的暗号 | 仅 SSO 和后端系统 | 后端用 Code 兑换 Ticket 时证明自身身份 |
-| Callback URL | 预留电话号码 | SSO 注册中心、后端和统一入口 | SSO 登录成功后把 Code 送回哪个固定入口 |
-| Homepage URL | 业务单位门牌地址 | SSO 注册中心 | 缺少具体 Return URL 时的默认落点 |
+## 正式流程：登录、再次访问与统一退出
+{: id="正式流程从访问页面到获得-ticket"}
 
-还要为后端配置 **SSO Base URL**，让它知道登录、Ticket 校验、Code 兑换和退出接口属于哪个 SSO 环境。测试环境和正式环境的 App ID、App Key、Callback 与 Base URL 必须成套匹配。
+以员工打开 `/workspace/report?id=42` 为例，先从一次[没有 Ticket 的登录](#sso-login)走到报表成功显示。员工第二天再来，走的是[已有 Ticket 的访问流程](#sso-ticket-access)。点击退出时，才会发起[统一退出](#sso-logout)。
+{: id="第-2-步按本地是否有-ticket-分流"}
 
-SSO App Key 是后端 Secret，不能进入前端代码、浏览器 URL 或公开日志。Callback URL 不是 Secret，但必须登记为受控固定地址；在本文对应的专有协议中，注册 Callback 时应使用干净路径，不在后面预置 `?query`。
+| 组件或凭据 | 酒店和泳馆里的对应物 | 在一次报表访问中做什么 |
+|---|---|---|
+| <span id="浏览器在几个地址之间搬运请求和响应">浏览器</span> | 在酒店与泳馆之间递送取票码的住客 | 跟随 `302` 跳转，向各自的域名发送 Cookie，把 Code 交到业务系统的回调地址 |
+| <span id="统一入口把同一个公开地址分发给正确服务">统一入口</span> | 泳馆对外的接待处 | 接收同一业务域名的 HTTPS 请求，将静态资源交给前端，将业务 API、回调和退出请求交给后端，透传查询参数、Cookie 和跳转响应 |
+| <span id="后端系统完成协议闭环并建立本地登录态">报表后端与业务 Session</span> | 泳馆及其保存的本场馆记录 | 为当前浏览器建立本地会话，从会话中找到 Ticket，核验员工身份并检查报表权限 |
+| <span id="sso作为统一身份的权威来源">SSO 与统一登录会话</span> | 酒店前台及入住记录 | 认证员工并记住这次登录，供多个接入系统确认同一身份 |
+| Code / Ticket | 住客递送的取票码 / 泳馆领到的票 | Code 随浏览器返回，Ticket 由报表后端兑换、保存并提交校验 |
+{: id="换成各方视角每个参与者在各阶段做了什么"}
 
-### 第 1 步：访问受保护页面——后端先找本地 Ticket
+下文使用脱敏地址，时序图省略统一入口的转发。
 
-用户访问：
+### 第 0 步：接入注册——登记系统身份与回调地址
+{: id="第-0-步接入注册先留下系统身份和电话号码"}
+
+业务系统接入前，先在对应环境的 SSO 注册中心登记应用。
+
+| 配置 | 谁保管 | 在流程中如何使用 |
+|---|---|---|
+| SSO App ID | SSO 和业务后端，可出现在浏览器 URL 中 | 登录、兑换、校验和退出时标识接入应用 |
+| SSO App Key | SSO 和业务后端 | 后端兑换 Code 时从安全配置读取，用于验证应用身份 |
+| Callback URL | SSO 注册中心、统一入口和业务后端 | SSO 按登记地址回跳，统一入口将请求交给后端 |
+| Homepage URL | SSO 注册中心 | 缺少具体 Return URL 时的默认落点 |
+
+**注册 Callback，就是告诉 SSO 登录成功后该让浏览器把 Code 送到哪里。** 例如，报表系统预先登记 `https://app.example.com/auth/callback`。浏览器携带 `code` 和 `return_to` 访问这个固定地址，报表后端的 Callback 处理器取出 Code，调用 SSO 的兑换接口。SSO 负责校验 Code 和应用身份，成功后向报表后端返回 Ticket 和用户标识。
+{: id="sso-callback-purpose"}
+
+**Callback 还负责送用户回到原页面。** 假设员工原本要看 42 号报表，`return_to` 解码后就是 `/workspace/report?id=42`。后端确认这个地址在允许的范围内，兑换成功并建立本地会话后，在同一个响应中通过 `Set-Cookie` 设置会话 Cookie，再用 `302 Location` 指向这张报表。若未提供 `return_to`，则按接入约定回到默认主页。
+
+业务后端还需配置 **SSO Base URL**。测试、生产环境各用自己的一套 App ID、App Key、Callback 与接口地址。App Key 只保存在服务端，前端代码、浏览器 URL 和公开日志均不应包含它。本文协议要求注册固定的 Callback 路径，不预置查询参数。
+
+### 第一组：没有 Ticket，从发起登录到回到原页面
+{: id="sso-login"}
+
+#### 第 1 步：访问受保护页面——后端先找本地 Ticket
+
+浏览器请求报表。
 
 ```text
 GET https://<public-entry>/workspace/report?id=42
 ```
 
-统一入口把受保护请求转发给后端。**真正的登录校验必须发生在后端**，前端可以负责页面跳转和展示，但不能成为唯一鉴权点，否则调用者可以绕开前端直接访问 API。
-
-后端先根据浏览器的 Session Cookie 查找服务端保存的 Ticket：
-
-- 找到 Ticket，进入第 2 步验证有效性；
-- 没找到 Ticket，直接进入第 3 步跳转 SSO；
-- Ticket 不应跨业务系统复用，也不应把明文 Ticket 交给前端长期保存。
-
-一种安全做法是让浏览器只保存随机 Session ID，后端维护下面的映射：
+统一入口将请求和 Cookie 转发给后端。后端从 Cookie 中取出随机 Session ID，查找服务端记录。
 
 ```text
 Session ID → Ticket + Username + 本地用户信息
 ```
 
-这样 Ticket 始终停留在服务器侧。若必须经过前端传递，也至少需要加密、限制有效期并评估泄露面。
+这次请求没有业务 Cookie，或会话里没有对应的 Ticket。后端进入第 2 步。直接访问受保护 API 时，后端也会先查这条记录。
 
-### 第 2 步：已有 Ticket——向 SSO 校验是否仍然有效
+#### 第 2 步：没有 Ticket，发起 SSO 登录
+{: id="sso-step-2a"}
 
-找到 Ticket 不等于它仍然有效。后端请求 Ticket 校验接口：
-
-```text
-POST https://<sso-host>/<ticket-validation-endpoint>
-
-app_id=<SSO_APP_ID>
-ticket=<TICKET>
-```
-
-SSO 响应 Ticket 是否有效，并返回协议允许的用户身份。校验成功才能继续访问；校验失败则转入 SSO 登录。
-
-这一步使用：
-
-- **SSO App ID**：限定 Ticket 属于哪个接入系统，防止跨系统使用；
-- **Ticket**：证明这名用户此前已经通过 SSO；
-- **Ticket Validation Endpoint**：由 SSO 提供，后端服务器调用。
-
-在本文对应的协议要求中，每个涉及身份验证的动作都要确认 Ticket 可用，例如页面刷新或访问受保护 API。即使工程上增加短时缓存，也必须先确认协议和安全策略允许，不能仅凭本地 Cookie 永久跳过 SSO Ticket 校验。
-
-### 第 3 步：没有有效 Ticket——302 跳转到 SSO 登录入口
-
-后端返回：
+后端把 SSO 登录地址放入跳转响应。
+{: id="第-3-步没有有效-ticket302-跳转到-sso-登录入口"}
 
 ```http
 HTTP/1.1 302 Found
@@ -180,33 +171,44 @@ Location: https://<sso-host>/<login-endpoint>
   &return_to=<encoded-original-url>
 ```
 
-这里第一次使用两个浏览器可见参数：
+`app_id` 取自后端配置，`return_to` 取自本次请求的原页面地址，包含 `?id=42`。后端将整个原地址编码为一个查询参数。原地址若包含浏览器端的 `#fragment`，需由浏览器保留并编码传递，服务器收到的 HTTP 请求不含片段部分。浏览器随后按 `Location` 访问 SSO。
 
-- `app_id` 来自 **SSO App ID**，告诉 SSO 是哪个业务系统发起登录；
-- `return_to` 保存用户原本想访问的完整地址，登录结束后由业务系统恢复现场。
+**还没登录 SSO。** 员工第一次打开报表，浏览器到达 SSO 时也没有有效的统一登录会话。SSO 展示企业登录页，员工提交凭据后，浏览器才收到回调地址。
 
-`return_to` 必须一路透传，是因为后端返回这个 302 以后，浏览器接下来直接与 SSO 交互，暂时不再访问业务后端。SSO 只知道如何验证用户身份，并不知道用户最初想打开业务系统的哪个页面。如果这条地址在跳转中丢失，登录依然可以成功，但用户只能被送到统一首页，而不能回到刚才的报表、搜索结果或编辑页面。
-
-它的完整接力过程是：
-
-```text
-用户原页面 A
-  → 后端 302：SSO Login Endpoint?return_to=A
-  → SSO 302：Callback URL?code=C&return_to=A
-  → 浏览器请求 Callback，并把 C 和 A 交回后端
-  → 后端完成校验后 302：Location=A
-  → 用户回到最初想访问的页面 A
+```mermaid
+sequenceDiagram
+    actor B as 浏览器
+    participant App as 报表后端
+    participant SSO as 企业 SSO
+    B->>App: 请求报表
+    App-->>B: 302 到 SSO 登录入口
+    B->>SSO: 发起登录，携带 app_id 和 return_to
+    SSO-->>B: 显示企业登录页
+    B->>SSO: 提交登录凭据
+    SSO-->>B: 认证成功，302 到固定 Callback<br/>携带 code 和 return_to
 ```
 
-因此，`return_to` 主要解决的是用户体验和业务上下文连续性。它不是身份凭据，也不能替代固定注册的 Callback。
+**已经登录过其他系统。** 员工上午用这台电脑登录考勤系统时，已经在 SSO 输入过用户名和密码，浏览器也保存了 SSO 域名下的 Cookie。下午第一次打开报表，报表后端仍然找不到自己的 Ticket，于是把浏览器引到 SSO。浏览器这时才向 SSO 发送已有的 Cookie。只要对应的统一登录会话仍然有效，SSO 就认得这位员工，直接为报表系统签发一个新的 Code。
 
-Return URL 应先进行 URL Encode。不要把未编码的 `#fragment` 直接拼入参数，因为 `#` 后面的部分通常只留在浏览器，不会随 HTTP 请求发送到服务器。
+```mermaid
+sequenceDiagram
+    actor B as 浏览器
+    participant App as 报表后端
+    participant SSO as 企业 SSO
+    B->>App: 请求报表
+    App-->>B: 302 到 SSO 登录入口
+    B->>SSO: 携带 app_id=report、return_to 和 SSO Cookie
+    SSO-->>B: 复用统一登录态，302 到报表 Callback<br/>携带报表的新 Code 和原来的 return_to
+```
 
-SSO App Key 绝不能出现在这个 URL 中。它只在后端兑换 Code 时使用。
+**员工省掉的是再次填写用户名、密码并点击登录的操作。** 浏览器仍会自动把新 Code 送到报表的 Callback，报表后端仍要向 SSO 兑换自己的 Ticket，再为员工建立报表会话。从员工的角度看，点开报表就进去了。从报表后端的角度看，这位员工刚刚完成了在报表系统的第一次登录。
 
-### 第 4 步：SSO 登录成功——回到固定 Callback
+这两种情况都转到[第 3 步](#第-3-步sso-登录成功回到固定-callback)，由浏览器把 Code 送到同一个 Callback。
 
-用户完成登录后，SSO 返回：
+#### 第 3 步：SSO 登录成功——回到固定 Callback
+
+SSO 验证用户凭据或复用已有 SSO Session 后，按 App ID 取出登记的 Callback，并返回跳转响应。
+{: id="第-4-步sso-登录成功回到固定-callback"}
 
 ```http
 HTTP/1.1 302 Found
@@ -215,25 +217,22 @@ Location: https://<public-entry>/auth/callback
   &return_to=<encoded-original-url>
 ```
 
-这个响应同时带回两样东西：
+浏览器跟随 `Location` 访问报表系统的 `/auth/callback`。**从这里开始，后端用 `code` 发起第 4 步的 Ticket 兑换，并把 `return_to` 留作第 5 步的跳转目标。** 后端先校验目标的 Origin 和路径，确保只能跳回本系统认可的地址。也可以在服务端保存原地址，在跳转中携带随机状态 ID，回调时凭 ID 取回。
 
-- `code` 由 SSO 生成，是短时、一次性的 Ticket 兑换凭证；
-- `return_to` 是业务系统发起登录时传入的原地址，SSO 只负责透传。
+#### 第 4 步：Callback 收到 Code——后端兑换 Ticket
 
-这里的“透传”很关键：SSO 不解析业务页面，也不决定用户最终去哪；它只是把业务系统在登录开始时交来的 `return_to`，连同新生成的 Code 一起放回 Callback URL。浏览器随后访问 Callback，后端才重新回到流程中。
+Callback 处理器从查询参数读取 Code，从本环境的安全配置读取 App ID 和 App Key，向 SSO 发起 HTTPS 请求。
+{: id="第-5-步callback-收到-code后端兑换-ticket"}
 
-必须区分两个地址：
-
-- **Callback URL** 是接入时固定注册的电话号码，决定“登录结果交给哪个后端入口”；
-- **Return URL** 是每次登录动态携带的页面地址，决定“后端处理完成后把用户送回哪里”。
-
-Callback 不是 Return URL。它通常只填写一个固定路径；动态页面和查询参数应放进 Return URL，而不是提前拼在 Callback 后面。
-
-后端最终使用 Return URL 前必须校验其 Origin 和路径，只允许跳回本业务系统认可的地址，避免攻击者把它替换成外部网站形成开放重定向。另一种实现是只在浏览器链路中传递随机状态 ID，把真正的原页面保存在服务端，再在 Callback 中根据状态 ID 取回。
-
-### 第 5 步：Callback 收到 Code——后端兑换 Ticket
-
-浏览器访问 Callback 后，后端读取 Code，并从服务器侧请求 Code 兑换接口：
+```mermaid
+sequenceDiagram
+    actor B as 浏览器
+    participant App as 报表后端
+    participant SSO as 企业 SSO
+    B->>App: GET /auth/callback<br/>携带 code 和 return_to
+    App->>SSO: POST 兑换 Ticket<br/>携带 App ID、App Key 和 Code
+    SSO-->>App: 返回 Ticket 和 Username
+```
 
 ```text
 POST https://<sso-host>/<code-exchange-endpoint>
@@ -243,7 +242,7 @@ app_key=<SSO_APP_KEY>
 code=<ONE_TIME_CODE>
 ```
 
-SSO 校验成功后返回：
+SSO 验证应用身份、Code 归属和有效状态。成功响应的 `data` 中包含 Ticket 和用户标识，下面只列出这两个字段。
 
 ```json
 {
@@ -252,20 +251,19 @@ SSO 校验成功后返回：
 }
 ```
 
-这一步同时证明两件事：
+**同一位员工可以复用同一次 SSO 登录，两个系统各自取得的 Code 和 Ticket 仍然不同。** 以上午打开考勤、下午打开报表为例，SSO 在两次跳转时分别签发一次性 Code，兑换时再按 App ID 签发各自的 Ticket。
 
-- Code 证明浏览器刚刚完成过一次 SSO 登录；
-- SSO App Key 证明兑换者确实是注册过的后端系统。
+| 员工打开的系统 | 浏览器带回的 Code（示意） | 该系统后端兑换并保存的 Ticket（示意） |
+|---|---|---|
+| 上午的考勤系统 | `C1`，签发给考勤 | `T1`，供考勤后端验票 |
+| 下午的报表系统 | `C2`，签发给报表 | `T2`，供报表后端验票 |
 
-因此，浏览器只拿到 Code，而不是直接拿到最终 Ticket。Code 可以短时经过浏览器；SSO App Key 和 Ticket 则尽量只在服务器之间流转。POST 的意义也不只是“参数不出现在 URL”，更重要的是兑换请求发生在受信任后端，并同时携带后端 Secret。
+如果报表后端提交考勤的 `C1`，SSO 会因 App ID 不匹配而拒绝兑换。Code 过期、已经用过或应用身份验证失败时，兑换同样失败，后端无法为这次回调建立已登录的 Session。
 
-#### 为什么不能直接把 Code 当成 Ticket
+#### 第 5 步：保存 Ticket——建立业务系统自己的 Session
 
-> 如果 Code 仍然保持短时、一次性，它就无法承担持续登录；如果让它变成长时、可重复使用，它实际上就变成了一张曾经暴露在浏览器 URL 里的 Ticket。
-
-### 第 6 步：保存 Ticket——建立业务系统自己的 Session
-
-后端取得 Ticket 和 Username 后，在服务器侧保存它们，并创建本地 Session 映射。Callback 最终响应：
+后端创建本地 Session，保存 Ticket 和 Username，然后在 Callback 响应中同时设置 Cookie 和跳转地址。
+{: id="第-6-步保存-ticket建立业务系统自己的-session"}
 
 ```http
 HTTP/1.1 302 Found
@@ -273,358 +271,303 @@ Location: https://<public-entry>/workspace/report?id=42
 Set-Cookie: session=...; Path=/; HttpOnly; SameSite=Lax; Secure
 ```
 
-`Set-Cookie` 让浏览器后续自动携带本系统登录态；`HttpOnly` 防止前端 JavaScript 读取；`Location` 则使用 Return URL 把用户送回原页面。
+浏览器保存 `Set-Cookie` 中的 Session ID，再按 `Location` 打开原报表。`HttpOnly` 限制页面脚本读取 Cookie，`Secure` 要求通过 HTTPS 发送。
 
-如果发起登录时没有提供 Return URL，某些专有 SSO 会透传一个类似 `index` 的默认标记。业务系统应把这个标记映射到自己的 Homepage URL，而不是把 `index` 当成外部网址直接跳转。
+如果省略了 Return URL，某些协议会传回 `index` 等默认标记。后端按约定将它映射到本系统的 Homepage URL。
 
-### 第 7 步：回到原页面——再次验证 Ticket
+#### 第 6 步：回到原页面——再次验证 Ticket
 
-浏览器回到原页面后会携带本地 Session Cookie。后端用 Session 找到 Ticket，再调用 Ticket 校验接口。成功后返回页面或业务数据；失败则清除本地映射并重新进入登录流程。
+浏览器按 Callback 响应中的 `Location` 再次请求 `/workspace/report?id=42`，这次带上新的业务 Cookie。后端用它找到刚保存的 Ticket，向 SSO 校验成功，并确认员工有权查看 42 号报表后，返回 `200 OK` 和报表内容。至此，员工已经回到最初打开的页面。
+{: id="第-7-步回到原页面再次验证-ticket"}
 
-这一轮看似重复，实际完成了信任闭环：
+#### 登录流程总览：从打开报表到回到原页面
+{: id="sso-login-summary"}
 
-```text
-浏览器 Session
-  → 后端找到服务端 Ticket
-  → SSO 确认 Ticket 仍然有效
-  → 后端执行本系统权限检查
-  → 返回业务数据
+假设报表系统已在第 0 步登记。沿着图中的 `return_to` 看，员工最初打开的报表地址从登录请求一路传到 Callback，最终成为回跳目标。图中用 `R` 代表 `/workspace/report?id=42`，放入查询参数时会进行 URL 编码。窄屏可横向滑动查看整张图。
+
+```mermaid
+%%{init: {"sequence": {"useMaxWidth": false, "width": 110, "actorMargin": 32}}}%%
+sequenceDiagram
+    actor B as 浏览器
+    participant App as 报表后端
+    participant SSO as 企业 SSO
+
+    B->>App: 第 1 步 · 访问报表<br/>GET R
+    App->>App: 查业务会话，未找到 Ticket
+
+    App-->>B: 第 2 步 · 302 到 SSO /login<br/>app_id=report，return_to=R
+    B->>SSO: GET /login<br/>app_id=report，return_to=R<br/>如有 SSO Cookie，一并携带
+    opt 没有有效的 SSO 会话
+        SSO-->>B: 返回企业登录页
+        B->>SSO: 提交企业登录凭据
+    end
+
+    SSO-->>B: 第 3 步 · 302 到固定 Callback<br/>/auth/callback<br/>code=C，return_to=R
+    B->>App: GET /auth/callback<br/>code=C，return_to=R
+    App->>App: 校验并保留回跳地址 R
+
+    App->>SSO: 第 4 步 · 兑换 Code<br/>POST /api/code/exchange<br/>app_id=report，app_key，code=C
+    SSO-->>App: 核销 C 并返回<br/>ticket=T、username=U
+
+    App->>App: 第 5 步 · 建立业务会话 S<br/>保存 Ticket T 和用户 U
+    App-->>B: 302 Location: R<br/>Set-Cookie: session=S
+
+    B->>App: 第 6 步 · 再次 GET R<br/>Cookie: session=S
+    App->>SSO: POST /api/ticket/validate<br/>app_id=report，ticket=T
+    SSO-->>App: Ticket 有效
+    App->>App: 检查用户 U 的报表权限
+    App-->>B: 200 OK，返回 42 号报表
 ```
 
-SSO 只确认“这个人是谁”，后端系统仍要确认“这个人能访问什么”。所以即使 Ticket 有效，也不能省略本系统的角色、菜单和数据权限校验。
+### 第二组：已有 Ticket，再次访问受保护页面
+{: id="sso-ticket-access"}
 
-### 第 8 步：统一退出——同时清除两层登录状态
+员工刷新报表或请求下一页时，浏览器会带上已有的业务 Cookie。报表后端从会话中找到 Ticket，就可以直接向 SSO 校验。
+{: id="sso-step-2b"}
 
-退出时，后端先删除服务端保存的 Ticket、Username 和本地 Session，再让浏览器跳转到 SSO 统一退出地址：
+校验请求带上这张 Ticket 和报表系统的 App ID。
+{: id="第-2-步已有-ticket向-sso-校验是否仍然有效"}
+
+```text
+POST https://<sso-host>/<ticket-validation-endpoint>
+
+app_id=<SSO_APP_ID>
+ticket=<TICKET>
+```
+
+**Ticket 有效。** 刷新已打开的报表时，SSO 确认 Ticket 属于当前应用且仍然有效。后端检查本地权限，有权访问就返回报表，本次请求到这里结束。
+
+```mermaid
+sequenceDiagram
+    actor B as 浏览器
+    participant App as 报表后端
+    participant SSO as 企业 SSO
+    B->>App: 请求报表，携带业务 Cookie
+    App->>SSO: POST 校验 Ticket，携带 App ID 和 Ticket
+    SSO-->>App: Ticket 有效
+    App->>App: 检查该用户的报表权限
+    App-->>B: 有权访问，返回报表（200）
+```
+
+**Ticket 已失效。** 浏览器带来的业务 Cookie 仍能找到旧票，但 SSO 已将它判为无效。后端清除本地映射，回到[第一组的第 2 步](#sso-step-2a)重新发起登录。是否需要重新输入凭据，取决于此时的 SSO 会话。
+
+```mermaid
+sequenceDiagram
+    actor B as 浏览器
+    participant App as 报表后端
+    participant SSO as 企业 SSO
+    B->>App: 请求报表，携带业务 Cookie
+    App->>SSO: POST 校验 Ticket，携带 App ID 和旧 Ticket
+    SSO-->>App: Ticket 无效
+    App->>App: 清除失效的本地映射
+    App-->>B: 302 到 SSO 登录入口
+```
+
+### 第三组：退出登录时，哪些 Ticket 会被撤销？
+{: id="sso-logout"}
+
+沿用上面的例子，员工在同一台电脑上登录了考勤和报表，现在点击报表里的“退出”。**按本文的退出策略，SSO 只撤销这次报表登录的 `T2`，考勤已经拿到的 `T1` 仍然有效。**
+{: id="第-7-步统一退出同时清除两层登录状态"}
+
+浏览器先请求报表的 `/auth/logout`。报表后端删除本地 Session 及其中保存的 Ticket，再让浏览器访问 SSO 的退出入口。SSO 从自己的 Cookie 找到当前登录会话，从 `app_id=report` 知道员工退出了哪个应用，据此撤销 `T2`，并结束这个浏览器的统一登录会话。
+{: id="第-8-步统一退出同时清除两层登录状态"}
+
+```mermaid
+sequenceDiagram
+    actor B as 浏览器
+    participant App as 报表后端
+    participant SSO as 企业 SSO
+    B->>App: GET /auth/logout，携带报表 Cookie
+    App->>App: 删除本地会话和保存的 T2
+    App-->>B: 302 到 SSO /logout，携带 app_id=report
+    B->>SSO: GET /logout，携带 app_id=report 和 SSO Cookie
+    SSO->>SSO: 撤销本次报表登录的 T2<br/>结束当前浏览器的 SSO 会话
+    SSO-->>B: 302 回报表主页
+```
+
+报表后端发给浏览器的跳转响应如下。
 
 ```http
 HTTP/1.1 302 Found
 Location: https://<sso-host>/<logout-endpoint>?app_id=<SSO_APP_ID>
 ```
 
-这里再次使用 SSO App ID，让 SSO 知道由哪个接入系统发起退出。只删除业务系统 Cookie 会留下 SSO 登录状态；只退出 SSO 而不清理本地 Ticket，也可能留下错误的本地会话。完整退出需要同时处理两层状态。
+此时刷新考勤页面，考勤后端拿 `T1` 向 SSO 校验，仍然能通过。再打开报表，报表后端需要重新领票，而这个浏览器的 SSO 会话已经结束，员工要先在 SSO 重新认证。
 
-## 换成各方视角：每个参与者在各阶段做了什么
+#### 从一张票到一台设备，再到整个账号
 
-前面的时序图沿着一次登录从上往下展开，适合观察请求和响应。把同一条时间线按参与者重新整理，才能看清每一方从接入到退出分别承担什么职责。
+假设员工的电脑和手机都登录了考勤和报表。SSO 签发每张 Ticket 时，会记录它属于哪个账号、哪个应用，以及源自哪次登录会话。设备管理也保存设备与登录会话的对应关系。这样，SSO 就能按不同的范围撤销 Ticket。
 
-### 浏览器：在几个地址之间搬运请求和响应
-
-- **首次访问**：请求用户真正想打开的页面，并自动携带本系统的 Session Cookie。
-- **跳转登录**：收到后端的 `302` 后访问 SSO 登录入口，同时把 SSO App ID 和 Return URL 带给 SSO。
-- **SSO 登录**：展示登录页面、提交用户凭据，或者直接复用浏览器中已有的 SSO 登录状态。
-- **回调接力**：收到 SSO 的 `302` 后访问固定 Callback，把 Code 和一路透传的 Return URL 交回后端。
-- **恢复现场**：保存后端通过 `Set-Cookie` 建立的本地 Session，再按最后一个 `302` 回到最初的业务页面。
-- **统一退出**：先请求后端退出入口，再继续跟随跳转访问 SSO 退出入口。
-
-浏览器在这个过程中更像一名“信使”：它负责跟随 `302` 把消息送到下一站，但不负责判断 Ticket 是否有效，也不应该持有 SSO App Key。Code 和 Return URL 可以短暂经过浏览器，最终 Ticket 则应尽量留在服务器侧。
-
-### 统一入口：把同一个公开地址分发给正确服务
-
-- **普通页面和静态资源**：转发给前端服务。
-- **业务 API**：转发给后端服务，并保留 Cookie、查询参数和必要请求头。
-- **登录与退出入口**：把浏览器请求转发给后端的 SSO 组件。
-- **Callback**：把 SSO 回跳到公开域名的请求准确转发给后端 Callback 处理器。
-- **后端响应**：把 `302`、`Location` 和 `Set-Cookie` 原样交还浏览器。
-
-统一入口解决的是“请求应该送到哪里”，而不是“用户身份是否可信”。它可以承担 TLS、域名和路由，但不能用一条前端路由规则代替后端鉴权。
-
-### 后端系统：完成协议闭环并建立本地登录态
-
-- **接入阶段**：申请 SSO App ID 和 SSO App Key，登记 Callback URL 与 Homepage URL，并配置对应环境的 SSO 接口地址。
-- **首次访问**：读取本地 Session，判断能否找到服务端 Ticket；没有有效 Ticket 时生成带 Return URL 的 SSO 登录地址。
-- **已有登录态**：拿 Ticket 请求 SSO 校验；身份有效后，再执行本系统自己的角色、菜单和数据权限检查。
-- **处理 Callback**：读取 Code 与 Return URL，先校验 Return URL，再携带 SSO App ID、SSO App Key 和 Code 从服务器侧兑换 Ticket。
-- **建立会话**：保存 Ticket、Username 与本地用户信息，生成只对本系统有效的 Session，并把用户送回原页面。
-- **退出阶段**：清除本地 Session、Ticket 和 Username，再让浏览器进入 SSO 统一退出流程。
-
-后端是这套流程的真正控制者。它既是 SSO 协议中的接入客户端，也是本地会话的管理者，还是业务权限的最终执行者；浏览器跳转只是帮助它把登录流程串起来。
-
-### SSO：作为统一身份的权威来源
-
-- **接入阶段**：登记业务系统身份、后端密钥、固定 Callback 和默认主页，并约束允许的回调目标。
-- **登录阶段**：根据 SSO App ID 识别接入系统，认证用户，或者复用已经存在的统一登录状态。
-- **生成回调**：创建短时一次性 Code，选择已注册的 Callback URL，并把原有 Return URL 原样透传回去。
-- **兑换阶段**：校验 Code、SSO App ID 和 SSO App Key，确认请求来自合法后端后签发 Ticket 与用户标识。
-- **业务访问阶段**：响应后端的 Ticket 校验请求，说明统一身份是否仍然有效。
-- **退出阶段**：清除统一登录状态，使其他接入系统不能继续无感复用这次 SSO 登录。
-
-SSO 负责回答“这个人是谁、统一登录是否仍然有效”，但通常不负责解释业务页面、不决定最终 Return URL，也不替后端判断“这个人能看哪些菜单和数据”。
-
-把四方的边界压缩成一张表，就是：
-
-| 参与者 | 主要持有或处理 | 不应承担的职责 |
+| 发生了什么 | SSO 撤销哪些 Ticket | 对员工的影响 |
 |---|---|---|
-| 浏览器 | Session Cookie、短暂经过的 Code 与 Return URL、`302` 跳转 | 保存 SSO App Key、独立校验 Ticket |
-| 统一入口 | 公共域名、TLS、路径转发、响应透传 | 充当唯一身份鉴权点 |
-| 后端系统 | SSO 配置、Ticket、本地 Session、Return URL 白名单、业务权限 | 代替 SSO 校验公司统一身份 |
-| SSO | 应用注册信息、统一登录状态、Code、Ticket、用户身份 | 理解业务页面、决定业务权限 |
+| 在电脑的报表系统点击“退出” | 当前电脑会话下的报表 Ticket | 电脑上的考勤仍可使用自己的票，手机上的登录也保持有效。 |
+| 电脑丢了，员工用手机在设备管理里把这台电脑踢下线 | 结束这位员工在丢失电脑上的登录会话，撤销这些会话签发的全部 Ticket，包括考勤和报表的票 | 电脑上的两个系统下次验票都会失败，也无法借原会话自动领新票。手机及其他设备上的登录照常使用。 |
+| 安全部门要求该员工全端下线，或因离职、封禁而停用账号 | 结束该账号在所有设备上的 SSO 会话，撤销它在所有系统的 Ticket | 每台设备上的考勤、报表都会在下次验票时拒绝旧票。账号停用期间，SSO 也会拒绝新的登录。 |
 
-## 站在 SSO 服务端：能力最终体现为哪些接口
+**撤销后，旧 Ticket 永久失效。** 如果账号仍允许登录，员工要恢复访问，就要再走一遍[第一组的登录流程](#sso-step-2a)。SSO 确认身份后签发新的 Code，业务后端兑换新的 Ticket，再建立本地会话。如果账号已经停用，则要先恢复账号，才能重新领票。
 
-正式时序说明了一次登录怎样发生，各方视角说明了职责怎样分配。再把观察点固定在 SSO 服务端，会发现它的核心工作可以归纳为三类：**管理接入系统、维护统一身份状态、对外提供浏览器跳转和服务器 API。**
+## SSO 服务端接口详解
+{: id="sso-api"}
 
-下面继续使用脱敏的语义化路径和参数名。它们表达接口契约，不对应任何真实系统；实际产品可以采用不同命名，但需要提供等价能力。
+本文的企业 SSO 协议提供五个接口。浏览器访问登录、退出两个地址，按响应中的 `Location` 跳转。报表后端通过 HTTPS 调用另外三个接口，提交 `application/x-www-form-urlencoded` 表单，读取 JSON 响应。下文沿用报表示例。报表系统的 App ID 是 `report`，本次登录的 Code 是 `C2`，兑换得到的 Ticket 是 `T2`。
+{: id="站在-sso-服务端能力最终体现为哪些接口"}
 
-### 接口全景：两类前台跳转、三类后台 API
+| SSO 接口 | 谁来调用 | 成功时拿到什么 |
+|---|---|---|
+| [`GET /login`](#接口一统一登录) | 浏览器 | 指向报表 Callback 的跳转地址，附带一次性 Code |
+| [`POST /api/code/exchange`](#接口二用-code-兑换-ticket) | 报表后端 | 本次报表登录的 Ticket 和员工账号 |
+| [`POST /api/ticket/validate`](#接口三校验-ticket) | 报表后端 | 这张 Ticket 当前是否有效 |
+| [`POST /api/ticket/user`](#接口四查询-ticket-对应的用户) | 报表后端 | 这张 Ticket 对应的用户资料 |
+| [`GET /logout`](#接口五统一退出) | 浏览器 | 本次应用 Ticket 撤销、当前 SSO 会话结束后的回跳地址 |
+{: id="接口全景两类前台跳转三类后台-api"}
 
-| 能力 | 通用接口或响应契约 | 调用方 | 交互方式 | 主要结果 |
-|---|---|---|---|---|
-| 统一登录 | `GET /login` | 浏览器，URL 由后端构造 | 页面或 `302` | 认证用户，并把一次性 Code 送到已注册 Callback |
-| Code 兑换 | `POST /api/code/exchange` | 后端系统 | 表单请求、JSON 响应 | 校验 Code 和接入系统身份，签发 Ticket |
-| Ticket 校验 | `POST /api/ticket/validate` | 后端系统 | 表单请求、JSON 响应 | 判断 Ticket 是否属于该系统且仍然有效 |
-| Ticket 用户信息 | `POST /api/ticket/user` | 后端系统 | 表单请求、JSON 响应 | 返回 Ticket 对应的稳定用户身份和必要资料 |
-| 统一退出 | `GET /logout` | 浏览器，URL 由后端构造 | `302` | 清除统一登录状态，并跳回允许的业务地址 |
+`/auth/callback` 由报表后端提供。它接收第一个接口经浏览器送来的 Code，再调用第二个接口兑换 Ticket。各次跳转与后端请求的先后顺序见[登录流程总图](#sso-login-summary)。
+{: id="先串起来接口参数不是凭空出现的"}
 
-Callback 不属于“SSO 提供给后端调用的 API”。它是业务系统提前注册的固定地址，SSO 在登录成功后通过 `302 Location` 主动把浏览器送到那里。因此，Callback 应被视为**统一登录接口的响应契约**。
+### 统一登录 · `GET /login`
+{: id="接口一统一登录"}
 
-这些运行时接口还有一个共同前提：SSO 必须先提供接入注册能力。管理员为每个业务系统登记 SSO App ID、SSO App Key、Callback URL、Homepage URL、允许的协议版本和所属环境。没有这份注册信息，SSO 就无法识别调用方、验证后端，也无法安全决定登录完成后回调哪里。
-
-### 先串起来：接口参数不是凭空出现的
-
-理解参数来源时，需要分开三个角色：**谁生成参数、谁负责携带、谁最终消费。**请求的发送者经常只是一名“快递员”，并不是参数的生产者。
-
-- 统一登录的 GET 请求由浏览器发给 SSO，但其中的 App ID、Return URL 和版本通常是后端提前写进 `302 Location` 的；
-- Code 兑换请求由后端发给 SSO，但 Code 是 SSO 登录成功后生成的，中间由浏览器经 Callback 送回后端；
-- Ticket 校验请求也由后端发起，但 Ticket 来自更早一次 Code 兑换的 SSO 响应，并由后端持续保存。
-
-某些协议文档把 Return URL 命名为 `jumpTo`。本文统一使用 `return_to`，两者在流程中承担同一个任务：保存用户最初想访问的页面，并在 SSO 不再与后端直接交互的那段浏览器跳转中一路透传。
-
-```mermaid
-flowchart TD
-    Register["第 0 步：业务系统在 SSO 注册"] --> AppId["SSO 分配 App ID"]
-    Register --> AppKey["SSO 分配 App Key"]
-    Register --> Callback["业务系统登记固定 Callback"]
-    Register --> Version["双方约定协议版本"]
-
-    Original["第 1 步：用户访问原页面 A"] --> ReturnUrl["第 3 步：后端生成 return_to=A"]
-    AppId --> LoginUrl["后端构造 SSO 登录 URL"]
-    Version --> LoginUrl
-    ReturnUrl --> LoginUrl
-    LoginUrl --> BrowserLogin["浏览器跟随 302 请求 SSO"]
-
-    BrowserLogin --> Authenticated["SSO 完成或复用统一登录"]
-    Authenticated --> Code["第 4 步：SSO 生成一次性 Code"]
-    Callback --> CallbackRedirect["SSO 构造 Callback 响应"]
-    Code --> CallbackRedirect
-    ReturnUrl --> CallbackRedirect
-    CallbackRedirect --> BrowserCallback["浏览器跟随 302，把 Code 和 return_to 送回后端"]
-
-    BrowserCallback --> Exchange["第 5 步：后端请求 Code 兑换"]
-    AppId --> Exchange
-    AppKey --> Exchange
-    Exchange --> Ticket["SSO 返回 Ticket 和 Username"]
-    Ticket --> Store["第 6 步：后端保存 Ticket"]
-    Store --> Validate["第 7 步：后端请求 Ticket 校验或用户信息"]
-    AppId --> Validate
-```
-
-从这张图可以看到，参数形成了一条连续的因果链：接入注册产生应用配置，用户原请求产生 Return URL，统一登录产生 Code，Code 兑换产生 Ticket。后一个接口的输入，往往正是前一个步骤的输出。
-
-### 接口一：统一登录
-
-统一登录是浏览器访问的入口：
+浏览器按报表后端给出的地址访问 SSO。必填的 `app_id` 用来查找注册时登记的固定 Callback。可选的 `return_to` 记录登录后要打开的业务页面，作为一个完整的 URL 参数编码。若接入时约定了协议版本，后端也在登录地址中附上 `version`。
 
 ```http
-GET https://sso.example.com/login
-  ?app_id=<APP_ID>
-  &return_to=<URL_ENCODED_ORIGINAL_URL>
-  &version=1.0
+GET /login?app_id=report&return_to=%2Fworkspace%2Freport%3Fid%3D42&version=1.0 HTTP/1.1
+Host: sso.example.com
 ```
 
-- **`app_id`（必需）**：**来源**是第 0 步由 SSO 分配并保存在后端配置中，第 3 步由后端写入登录 URL，浏览器只负责携带；**用途**是查找接入系统、Callback 和允许的协议配置；**原因**是 SSO 必须知道“谁发起了登录”，不能接受调用方临时指定任意 Callback。
-- **`return_to`（可选）**：**来源**是第 1 步用户正在访问的原页面，第 3 步由后端读取、校验并编码；**用途**是登录后原样放回 Callback 响应；**原因**是业务系统需要恢复用户原页面，而 SSO 不理解具体业务页面。
-- **`version`（是否必需取决于协议）**：**来源**是第 0 步接入时双方约定的协议配置；**用途**是选择参数和响应规则；**原因**是 SSO 需要在演进协议时继续兼容旧系统。
-
-`return_to` 进入查询参数前必须 URL Encode。若没有提供，SSO 可以返回一个约定的默认标记，或者让业务系统最终回到注册的 Homepage URL；具体规则必须写入协议。
-
-SSO 处理这个请求时有两条分支：
-
-- 浏览器没有统一登录状态：展示登录页面，验证密码、多因素认证或其他凭据；
-- 浏览器已经有有效的 SSO Session：复用该身份，不再要求用户重复登录。
-
-成功后，SSO 不直接把 Ticket 暴露给浏览器，而是生成短时一次性 Code，并返回：
+浏览器若带有有效的 SSO 会话 Cookie，SSO 可以直接签发 Code。缺少有效会话时，SSO 先展示登录页。身份确认后，SSO 为 `report` 签发 `C2`。响应的 `Location` 指向登记的 Callback，并带回原来的 `return_to`。
 
 ```http
 HTTP/1.1 302 Found
-Location: https://app.example.com/auth/callback
-  ?code=<ONE_TIME_CODE>
-  &return_to=<URL_ENCODED_ORIGINAL_URL>
+Location: https://app.example.com/auth/callback?code=C2&return_to=%2Fworkspace%2Freport%3Fid%3D42
 ```
 
-这里的 Callback 必须来自注册信息，而不能来自本次请求。`return_to` 则是本次登录的动态上下文，只负责一路透传。固定 Callback 决定“把登录结果交给哪个后端”，动态 Return URL 决定“后端处理完以后让用户回到哪个页面”。
+报表后端校验回跳地址后，才会在建立业务会话时使用它。这个例子会回到 `/workspace/report?id=42`。省略 `return_to` 时，按本文约定回到登记的主页。
 
-因此，这个响应里的两个查询参数来源不同：Code 是 SSO 在第 4 步新生成的；`return_to` 是后端在第 3 步传入、由 SSO 原样带回的。浏览器不生成它们，只是读取 `Location` 并请求该地址。
+### 兑换 Ticket · `POST /api/code/exchange`
+{: id="接口二用-code-兑换-ticket"}
 
-Callback 后端收到二者后会分开处理：Code 被放进第 5 步的兑换请求；`return_to` 不需要参与身份兑换，而是由后端暂时保留，等 Ticket 和本地 Session 建立成功后再用作最终的 `302 Location`。
-
-### 接口二：用 Code 兑换 Ticket
-
-浏览器把 Code 送到 Callback 后，业务后端从服务器侧调用兑换接口：
+报表后端从 Callback 取得 `code`，从服务端配置读取 `app_id` 和 `app_key`。三个表单字段都必填，App Key 只在后端与 SSO 之间传递。
 
 ```http
-POST https://sso.example.com/api/code/exchange
+POST /api/code/exchange HTTP/1.1
+Host: sso.example.com
 Content-Type: application/x-www-form-urlencoded
 
-code=<ONE_TIME_CODE>&app_id=<APP_ID>&app_key=<APP_KEY>
+app_id=report&app_key=DEMO_APP_KEY&code=C2
 ```
 
-- **`code`（必需）**：**来源**是第 4 步由 SSO 生成并放入 Callback URL，浏览器访问 Callback 后，第 5 步后端从查询参数中取得；**用途**是让 SSO 检查其是否存在、未过期、未使用；**原因**是它能证明浏览器刚刚完成了一次 SSO 登录。
-- **`app_id`（必需）**：**来源**是第 0 步由 SSO 分配并保存在后端配置中，第 5 步由后端主动加入兑换请求；**用途**是检查 Code 是否签发给这个系统；**原因**是防止一个系统拿另一个系统的 Code 兑换 Ticket。
-- **`app_key`（必需）**：**来源**是第 0 步由 SSO 分配，只保存在业务后端的安全配置中，第 5 步由后端读取；**用途**是校验兑换者的后端身份；**原因**是只有合法后端才能把 Code 兑换成 Ticket。
+SSO 验证应用身份，确认 `C2` 签发给 `report`、仍在有效期内且尚未使用。兑换成功时，SSO 核销 `C2` 并签发 `T2`。即使两个请求同时兑换同一个 Code，也至多有一个成功。
 
-成功响应至少需要返回 Ticket 和稳定用户标识：
+```json
+{"success": true, "data": {"ticket": "T2", "username": "demo-user"}}
+```
+
+后端用 `data.ticket` 和 `data.username` 建立本地会话。SSO 保留 Ticket 与用户、App ID、来源 SSO 会话的关联，供后续验票、查询与撤销使用。
+{: id="这些接口背后sso-必须维护四类状态"}
+
+Code 过期或已使用时，失败响应示例为 `{"success":false,"error":"invalid_or_expired_code"}`，后端需要重新发起登录以取得新 Code。App Key 错误、Code 属于其他应用时，SSO 同样拒绝兑换。
+
+### 校验 Ticket · `POST /api/ticket/validate`
+{: id="接口三校验-ticket"}
+
+报表后端处理受保护请求时，从本地 Session 取出 `T2`，连同自己的 `app_id` 一起提交。两个字段都必填。SSO 检查这张票是否存在、属于报表系统、尚未到期且未被撤销。
+
+```http
+POST /api/ticket/validate HTTP/1.1
+Host: sso.example.com
+Content-Type: application/x-www-form-urlencoded
+
+app_id=report&ticket=T2
+```
+
+| 调用结果 | 报表后端如何处理 |
+|---|---|
+| `{"success":true,"valid":true}` | 从本地 Session 取出已确认的员工身份，再检查这位员工是否有权访问该报表。 |
+| `{"success":true,"valid":false}` | SSO 已判定这张票无效。清理本地映射，重新发起登录。 |
+| 超时或接口报错 | 本次未取得验票结论。本文按请求在线校验，后端须在验票成功后才能放行。 |
+
+采用固定有效期时，验票成功不会延长票的寿命。若协议支持滑动续期，需要约定续期条件和最晚到期时间。若业务允许缓存验票结果，例如信任上次成功结果 10 分钟，缓存最晚也要在 Ticket 到期时失效。
+
+### 查询用户资料 · `POST /api/ticket/user`
+{: id="接口四查询-ticket-对应的用户"}
+
+首次关联本地账号或刷新员工资料时，报表后端向此接口提交同样两个必填字段 `app_id=report` 和 `ticket=T2`。SSO 校验票的归属和有效性后，从统一用户目录返回对应记录。旧票已被撤销或票属于其他应用时，查询失败。
 
 ```json
 {
   "success": true,
   "data": {
-    "ticket": "<TICKET>",
-    "username": "<STABLE_USERNAME>"
+    "subject": "employee-42",
+    "username": "demo-user",
+    "display_name": "示例员工",
+    "email": "demo-user@example.com"
   }
 }
 ```
 
-这两个响应字段也有清晰来源：Ticket 是 SSO 此时新生成、并与 App ID 和用户绑定的会话凭证；Username 来自第 4 步已经完成认证的统一账号。它们都不是浏览器提交给兑换接口的参数。
+本例用稳定标识 `subject` 关联本地员工记录，`display_name` 和 `email` 用于展示或联系。日常请求只需判断 Ticket 是否有效时，调用验票接口即可。
 
-失败响应应提供机器可判断的错误类型，例如 Code 已过期、已经使用、属于其他应用或后端身份无效，但不应泄露 App Key 等敏感信息：
+### 统一退出 · `GET /logout`
+{: id="接口五统一退出"}
 
-```json
-{
-  "success": false,
-  "error": "invalid_or_expired_code"
-}
-```
-
-Code 的有效期应很短，通常只有几十秒，而且必须一次性使用。SSO 需要以原子方式把成功兑换的 Code 标为已使用，避免两个并发请求同时兑换成功。无论接口是否返回有效期字段，协议都必须明确 Code 和 Ticket 的过期策略。
-
-这个接口必须由后端调用。使用 POST 和表单编码可以避免把 App Key 放进 URL，但真正的安全边界来自 HTTPS、服务器侧调用、App Key 校验、Code 一次性使用和应用绑定，而不只是请求方法本身。
-
-### 接口三：校验 Ticket
-
-业务系统拿到本地 Session 后，可以找到服务端保存的 Ticket。每次需要确认统一身份时，由后端请求：
+浏览器从报表系统跳到 SSO 的退出地址时，会带上 SSO 域名下的 Cookie。必填的 `app_id` 指明退出哪个应用，Cookie 定位当前 SSO 会话。可选的 `return_to` 指定退出后的落点，省略时使用登记的主页。
 
 ```http
-POST https://sso.example.com/api/ticket/validate
-Content-Type: application/x-www-form-urlencoded
-
-ticket=<TICKET>&app_id=<APP_ID>
+GET /logout?app_id=report HTTP/1.1
+Host: sso.example.com
+Cookie: sso_session=DEMO_SESSION
 ```
 
-- **`ticket`（必需）**：**来源**是第 5 步由 SSO 在 Code 兑换响应中签发，第 6 步由后端保存，第 2 步或第 7 步再从本地 Session 映射中取出；**用途**是让 SSO 检查它是否存在、未过期、未撤销；**原因**是业务系统需要确认此前签发的统一身份状态仍然有效。
-- **`app_id`（必需）**：**来源**是第 0 步由 SSO 分配并保存在后端配置中，校验时由后端主动加入请求；**用途**是检查 Ticket 是否属于当前系统；**原因**是 Ticket 不应跨业务系统传输或复用。
+按本文约定，SSO 撤销该会话下的报表 Ticket `T2`，结束当前 SSO 会话，再以 `302 Location` 跳回允许的地址。考勤已取得的 `T1` 仍可独立验票。远程踢掉丢失的设备、停用整个账号各有不同的撤销范围，见[退出场景对照表](#从一张票到一台设备再到整个账号)。
 
-一个通用响应可以是：
+如果员工随后又退出考勤，原来的 SSO 会话已经结束，SSO 单凭考勤的 App ID 无法定位 `T1`。若协议支持后台逐票撤销，考勤后端可以在清理本地记录前，以自己的应用身份请求 SSO 撤销 `T1`。
 
-```json
-{
-  "success": true,
-  "valid": true
-}
-```
+## 前后端分离时，Callback URL 应该填哪个地址？
+{: id="前后端分离时callback-应该填在哪里"}
 
-SSO 必须明确 Ticket 的固定有效期、空闲超时、绝对超时和续期规则。如果采用“每次成功校验都延长有效期”的滑动续期，接口文档应明确这次调用是否续期、最长能续到什么时候；否则不同业务系统会对同一张 Ticket 的寿命产生不同理解。
+员工打开 42 号报表时，浏览器先加载前端页面 `/workspace/report?id=42`，再由页面请求 `/api/reports/42` 取得报表数据。下面用三种 HTTPS 部署来访问同一张报表，后端都在 Callback 中用 Code 换 Ticket，建立本地 Session，并设置 `SameSite=Lax` 的会话 Cookie。
 
-Ticket 校验接口之所以不能被“后端验一次后永久相信本地 Cookie”替代，是因为 Ticket 可能在 SSO 侧过期、被撤销，或者随着统一退出而失效。集中校验让 SSO 保持对统一身份状态的最终控制权。
+### 跨站取数时，为什么登录成功了还是看不到报表？
 
-### 接口四：查询 Ticket 对应的用户
+假设前端在 `domain1.com`，后端在 `domain2.com`。**Callback URL 填 `https://domain2.com/auth/callback`**，因为接收 Code、兑换 Ticket 的接口部署在后端。接下来看浏览器发出的三次请求。
 
-有些系统只需要知道 Ticket 是否有效，另一些系统还需要用户名、展示名称或邮箱。SSO 可以把用户信息拆成单独接口：
+1. **去后端办登录。** SSO 让浏览器带着 Code 访问 `domain2.com/auth/callback`。后端兑换 Ticket，把它保存在编号为 `S42` 的 Session 里，然后让浏览器保存会话 Cookie，跳回原来的报表页面。
+
+    ```http
+    HTTP/1.1 302 Found
+    Set-Cookie: session=S42; Path=/; HttpOnly; Secure; SameSite=Lax
+    Location: https://domain1.com/workspace/report?id=42
+    ```
+
+2. **回前端打开页面。** 浏览器按 `Location` 打开 `https://domain1.com/workspace/report?id=42`。地址栏现在显示 `domain1.com`。前端可以正常返回页面，员工也能看到报表的页面框架。
+3. **页面向后端取数据。** 页面里的 JavaScript 在后台请求 `https://domain2.com/api/reports/42`。此时员工仍在看 `domain1.com`，发给另一个站点 `domain2.com` 的这次 `fetch` 就是**跨站请求**。浏览器发出了请求，却按 `SameSite=Lax` 规则留下了那枚 Cookie。
+
+**Callback 已经成功，Ticket 和 Session 都还有效。** 但第 3 步到达后端的请求缺了 `Cookie: session=S42`。后端知道有人想看 42 号报表，却无法判断这次请求属于哪个已登录的员工，于是返回 `401 Unauthorized`。
+
+浏览器为什么区别对待这两种访问？如果员工在地址栏直接打开同一个 API 地址，浏览器会在这次顶层 GET 导航中带上 Cookie。而当员工正在浏览另一个站点时，`Lax` 限制那个站点的页面在后台借用员工的登录身份。即使前端设置了 `credentials: "include"`，这条限制依然生效。要让 Cookie 用于跨站取数，需要 `SameSite=None; Secure`，还取决于浏览器是否允许第三方 Cookie。[MDN 对跨站 Cookie 的说明](https://developer.mozilla.org/en-US/docs/Web/Privacy/Guides/Third-party_cookies#limiting_third-party_cookies_with_samesite)
+
+### 同站不同子域时，页面怎样带上 API 的 Cookie？
+
+现在把前端放在 `app.domain1.com`，后端放在 `api.domain1.com`。**Callback URL 填 `https://api.domain1.com/auth/callback`**。后端兑换 Ticket 后，Cookie 仍只属于设置它的主机 `api.domain1.com`，浏览器随后跳回 `app.domain1.com` 显示报表页面。
+
+这次页面在后台请求 `https://api.domain1.com/api/reports/42` 时，前端和 API 都使用 HTTPS，且属于同一个可注册域名 `domain1.com`，所以这次取数是**同站**的，`SameSite=Lax` 允许发送 Cookie。页面本身无需拿到这枚 Cookie，浏览器在请求 API 时会把它交回设置它的后端。
+
+两个子域的主机名不同，所以取数请求仍然**跨源**。前端用 `fetch(url, { credentials: "include" })` 要求浏览器携带凭据，后端用以下 CORS 响应头允许这个前端读取响应。两边配合，后端就能从 Cookie 找到 `S42`，在验票和权限检查通过后返回报表数据。[MDN 对跨源请求携带凭据的说明](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch#including_credentials)
 
 ```http
-POST https://sso.example.com/api/ticket/user
-Content-Type: application/x-www-form-urlencoded
-
-ticket=<TICKET>&app_id=<APP_ID>
+Access-Control-Allow-Origin: https://app.domain1.com
+Access-Control-Allow-Credentials: true
 ```
 
-请求仍然需要 Ticket 和 SSO App ID：前者定位身份，后者验证这张 Ticket 是否属于调用系统。参数来源如下：
+### 同一域名做反向代理时，页面、回调和 API 共用入口
 
-- **`ticket`（必需）**：**来源**是第 5 步由 SSO 返回并在第 6 步由后端保存，需要用户资料时从本地 Session 映射中取出；**用途**是找到对应的统一身份，并确认它仍然有效。
-- **`app_id`（必需）**：**来源**是第 0 步由 SSO 分配并保存在后端配置中；**用途**是确认 Ticket 属于当前接入系统，避免跨系统查询用户。
-
-成功响应可以是：
-
-```json
-{
-  "success": true,
-  "data": {
-    "subject": "<STABLE_USER_ID>",
-    "username": "<STABLE_USERNAME>",
-    "display_name": "<DISPLAY_NAME>",
-    "email": "<EMAIL>"
-  }
-}
-```
-
-Subject、Username、Display Name 和 Email 都来自 SSO 维护或连接的统一用户目录；Ticket 只负责把本次查询定位到第 4 步认证成功的那名用户。
-
-SSO 必须在协议中明确哪个字段是长期稳定的账号主键，哪些只是可能变化的展示属性。业务系统应使用明确承诺稳定的标识关联本地账号，而不是根据字段名称自行猜测。
-
-把“Ticket 是否有效”和“这个用户的资料是什么”拆成两个接口有两个好处：高频鉴权只返回最小结果，减少数据暴露和传输；只有首次建档或资料刷新时才请求用户信息。若产品选择合并两个接口，也应允许业务系统只获得完成鉴权所需的最小字段。
-
-### 接口五：统一退出
-
-业务系统先清除自己的 Session 和 Ticket 映射，再让浏览器访问 SSO 退出入口：
-
-```http
-GET https://sso.example.com/logout
-  ?app_id=<APP_ID>
-  &return_to=<URL_ENCODED_RETURN_URL>
-```
-
-- **`app_id`（必需）**：**来源**是第 0 步由 SSO 分配并保存在后端配置中，第 8 步由后端写入退出 URL，浏览器负责携带；**用途**是识别退出场景并查找默认返回地址；**原因**是 SSO 需要按照注册信息约束回跳范围并执行对应退出策略。
-- **`return_to`（可选）**：**来源**是第 8 步由后端根据退出后的目标页面生成，没有明确目标时使用已注册 Homepage；**用途**是退出后通过 `302` 把浏览器送回允许的页面；**原因**是用户退出后仍然需要一个明确落点。
-
-SSO 清除浏览器的统一登录 Session 后，返回一个 `302 Location`。它还必须明确统一退出对已签发 Ticket 的影响：是立即全部撤销、只撤销当前应用 Ticket，还是让 Ticket 自然过期。业务系统只有知道这个契约，才能正确判断退出后是否还需要额外撤销动作。
-
-Return URL 仍需 URL Encode，并受到允许范围约束。SSO 可以只允许注册域名内的地址，业务系统也应在最终跳转前再次校验，避免退出接口成为开放重定向入口。
-
-### 这些接口背后，SSO 必须维护四类状态
-
-接口只是表面。要让它们形成闭环，SSO 至少需要维护下面四类服务端状态：
-
-| 状态 | 典型内容 | 被哪些接口使用 |
-|---|---|---|
-| 应用注册信息 | App ID、App Key 的安全表示、Callback、Homepage、版本、环境、启停状态 | 登录、Code 兑换、Ticket 校验、用户查询、退出 |
-| SSO 浏览器 Session | 当前用户、认证时间、认证强度、过期时间 | 登录、退出 |
-| 一次性 Code | Code、用户、App ID、签发时间、过期时间、是否已使用 | 登录响应、Code 兑换 |
-| Ticket | Ticket、用户、App ID、签发时间、过期时间、撤销状态 | Code 兑换、Ticket 校验、用户查询、退出策略 |
-
-这四类状态揭示了单点登录真正“单点”的位置：**不同业务系统不会共享同一张 Ticket；共享的是浏览器在 SSO 域名下的统一登录 Session。**用户访问第二个系统时，SSO 复用已有身份，为第二个系统重新签发专属 Code 和 Ticket，因此用户不用再次输入密码，同时又能保持系统之间的凭据隔离。
-
-一个可用的 SSO 还必须围绕这些状态落实安全约束：Callback 精确匹配注册值；App Key 支持安全存储和轮换；Code 短时且只能消费一次；Ticket 与 App ID 绑定并可撤销；生产和测试环境完全隔离；关键登录、兑换、校验和退出动作都留下审计记录。
-
-把 SSO 的职责压缩成一句话：**它登记接入系统，通过统一登录建立用户身份，用一次性 Code 安全地把登录结果交给合法后端，再用 Ticket 校验和用户信息接口持续对外证明身份，最后通过统一退出收回这份信任。**
-
-## 前后端分离时，Callback 应该填在哪里
-
-前端和后端部署在不同 IP，并不意味着浏览器必须感知两个 Origin。最稳定的结构是给用户暴露一个统一 HTTPS 域名，由网关或前端服务按路径转发：
+前端和后端还可以部署在不同的内网 IP，由一个反向代理对外提供 `app.domain1.com`。**Callback URL 填 `https://app.domain1.com/auth/callback`**。浏览器访问这个公开地址时，代理会把请求转给真正处理 Code 的后端。
 
 ```mermaid
 flowchart LR
-    Browser["浏览器"] --> Public["https://app.example.com"]
-    Public -->|"/、静态资源"| Frontend["前端服务"]
-    Public -->|"/api/*"| Backend["后端系统"]
-    Public -->|"/auth/*"| Backend
-    SSO["企业 SSO"] -->|"Callback"| Public
+    Browser["浏览器"] --> Gateway["反向代理<br/>app.domain1.com"]
+    Gateway -->|"/workspace/*"| Frontend["前端服务"]
+    Gateway -->|"/auth/callback、/api/*"| Backend["报表后端"]
 ```
 
-SSO 注册信息填写：
-
-```text
-Homepage URL：https://app.example.com
-Callback URL：https://app.example.com/auth/callback
-```
-
-虽然 `/auth/callback` 最终由后端代码处理，但浏览器看到的仍是统一公开 Origin。统一入口把 `/auth/*` 代理到后端，并透传 Cookie 与 `Set-Cookie`。
-
-如果 Callback 指向后端 IP，而 Homepage 指向前端 IP，Callback 响应设置的 Host-only Cookie 默认只属于后端 IP：
-
-```text
-Callback 主机 B 设置 Cookie → Cookie 属于主机 B
-302 跳到主页主机 A       → 浏览器不会向主机 A 发送该 Cookie
-主页再次访问受保护接口   → 后端看到的仍是未登录
-```
-
-正确方向是让 Callback 和业务页面使用同一个稳定 HTTPS 域名，再通过反向代理把路径送到各自服务。不同 IP 之间不存在可共享的父域，单纯扩大 Cookie `Domain` 通常无法解决问题。
+代理把 Callback 响应里的 `Set-Cookie` 传回浏览器，因此浏览器把 `session=S42` 保存在 `app.domain1.com` 下。跳回报表页面后，前端直接用相对地址 `fetch("/api/reports/42")` 取数。**从浏览器看，页面和 API 完全同源**，请求默认会带上这枚 Cookie。代理再把请求连同 Cookie 转给后端，后端就能找到刚才建立的 Session。
