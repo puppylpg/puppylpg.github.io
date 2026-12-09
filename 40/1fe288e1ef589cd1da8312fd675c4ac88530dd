@@ -1,0 +1,28 @@
+_posts/2026-08-14-enterprise-sso-code-ticket-session.md
+  s_00db48280f44c9::t_23a4bf08a695fd 43,45-49,51,53-56,58-65,67-68,493,516
+  s_7f6d596de9742f::t_4b7c12efcfb573 44,50,52,57,66,494
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8-2612082032.91",
+  "base_commit_sha": "401fe288e1ef589cd1da8312fd675c4ac88530dd",
+  "prompts": {},
+  "sessions": {
+    "s_00db48280f44c9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25673-ac9d-7c43-96a9-30baa068e4ae",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "puppylpg <shininglhb@163.com>"
+    },
+    "s_7f6d596de9742f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a255a8-1f0e-7411-a58b-6412a6fed1bc",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "puppylpg <shininglhb@163.com>"
+    }
+  }
+}
