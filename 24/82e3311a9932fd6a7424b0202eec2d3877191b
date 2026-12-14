@@ -1,0 +1,21 @@
+.agents/skills/archive-chat/assets/TEMPLATE.md
+  s_de3859a7ab3a53::t_0a0b74dfdc9e32 3
+.agents/skills/archive-chat/SKILL.md
+  s_de3859a7ab3a53::t_5e81ead18d01a6 3,6,8,10,12,14,16,18,20,22,24-30,32,34,36,38,40,42,44,46-49,51,53,55,57-58,60
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8-2612110018.113",
+  "base_commit_sha": "2482e3311a9932fd6a7424b0202eec2d3877191b",
+  "prompts": {},
+  "sessions": {
+    "s_de3859a7ab3a53": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27333-15c6-7510-a612-8e811bf35f29",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "puppylpg <shininglhb@163.com>"
+    }
+  }
+}
