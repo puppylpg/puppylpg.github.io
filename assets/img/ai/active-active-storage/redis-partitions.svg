@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="425" viewBox="0 0 900 425" role="img" aria-labelledby="name caption">
+<title id="name">Redis 分片各有一个写入点</title><desc id="caption">A 主写分片 X 并复制到 B，B 主写分片 Y 并复制到 A。</desc>
+<style>text{font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif}</style>
+<defs>
+<marker id="tip-ctl" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="14" refX="14" refY="7" orient="auto"><path d="M0 0 L15 7 L0 14 L3 7 Z" fill="#516480"/></marker>
+<marker id="tip-read" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="14" refX="14" refY="7" orient="auto"><path d="M0 0 L15 7 L0 14 L3 7 Z" fill="#205AB4"/></marker>
+<marker id="tip-write" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="14" refX="14" refY="7" orient="auto"><path d="M0 0 L15 7 L0 14 L3 7 Z" fill="#B54A1A"/></marker>
+<marker id="tip-wal" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="14" refX="14" refY="7" orient="auto"><path d="M0 0 L15 7 L0 14 L3 7 Z" fill="#087B73"/></marker>
+</defs>
+<rect x="0" y="0" width="900" height="425" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.8"/>
+<text x="30" y="50" font-size="32" fill="#172B4D" font-weight="720" text-anchor="start">Redis 分片各有一个写入点</text>
+<path d="M646 40 L686 40" fill="none" stroke="#087B73" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.8" stroke-dasharray="9 8" marker-end="url(#tip-wal)"/>
+<text x="695" y="48" font-size="22" fill="#087B73" font-weight="610" text-anchor="start">异步复制</text>
+<rect x="23" y="84" width="357" height="319" rx="18" fill="#EEF4FF" stroke="none" stroke-width="1.8"/>
+<text x="47" y="130" font-size="28" fill="#205AB4" font-weight="700" text-anchor="start">A 机房</text>
+<rect x="520" y="84" width="357" height="319" rx="18" fill="#EAF7F6" stroke="none" stroke-width="1.8"/>
+<text x="544" y="130" font-size="28" fill="#087B73" font-weight="700" text-anchor="start">B 机房</text>
+<rect x="56" y="159" width="290" height="88" rx="13" fill="#FFFFFF" stroke="#C9D7E7" stroke-width="1.8"/>
+<text x="201" y="212.18" font-size="27" fill="#205AB4" font-weight="640" text-anchor="middle">X · 主节点</text>
+<rect x="554" y="159" width="290" height="88" rx="13" fill="#FFFFFF" stroke="#C9D7E7" stroke-width="1.8"/>
+<text x="699" y="212.18" font-size="27" fill="#516480" font-weight="640" text-anchor="middle">X · 副本</text>
+<path d="M348 217 L552 217" fill="none" stroke="#087B73" stroke-linecap="round" stroke-linejoin="round" stroke-width="4" stroke-dasharray="9 8" marker-end="url(#tip-wal)"/>
+<text x="450" y="201" font-size="24" fill="#087B73" font-weight="635" text-anchor="middle">复制 X</text>
+<rect x="554" y="287" width="290" height="88" rx="13" fill="#FFFFFF" stroke="#C9D7E7" stroke-width="1.8"/>
+<text x="699" y="340.18" font-size="27" fill="#087B73" font-weight="640" text-anchor="middle">Y · 主节点</text>
+<rect x="56" y="287" width="290" height="88" rx="13" fill="#FFFFFF" stroke="#C9D7E7" stroke-width="1.8"/>
+<text x="201" y="340.18" font-size="27" fill="#516480" font-weight="640" text-anchor="middle">Y · 副本</text>
+<path d="M552 345 L348 345" fill="none" stroke="#087B73" stroke-linecap="round" stroke-linejoin="round" stroke-width="4" stroke-dasharray="9 8" marker-end="url(#tip-wal)"/>
+<text x="450" y="329" font-size="24" fill="#087B73" font-weight="635" text-anchor="middle">复制 Y</text>
+</svg>

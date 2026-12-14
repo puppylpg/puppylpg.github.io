@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="543" viewBox="0 0 900 543" role="img" aria-labelledby="name caption">
+<title id="name">新消息和旧消息要分开看</title><desc id="caption">A 故障时最后一条消息的消费结果仍需核对，接管业务的 B 可以独立处理新消息。</desc>
+<style>text{font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif}</style>
+<defs>
+<marker id="tip-ctl" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="14" refX="14" refY="7" orient="auto"><path d="M0 0 L15 7 L0 14 L3 7 Z" fill="#516480"/></marker>
+<marker id="tip-read" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="14" refX="14" refY="7" orient="auto"><path d="M0 0 L15 7 L0 14 L3 7 Z" fill="#205AB4"/></marker>
+<marker id="tip-write" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="14" refX="14" refY="7" orient="auto"><path d="M0 0 L15 7 L0 14 L3 7 Z" fill="#B54A1A"/></marker>
+<marker id="tip-wal" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="14" refX="14" refY="7" orient="auto"><path d="M0 0 L15 7 L0 14 L3 7 Z" fill="#087B73"/></marker>
+</defs>
+<rect x="0" y="0" width="900" height="543" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.8"/>
+<text x="30" y="50" font-size="32" fill="#172B4D" font-weight="720" text-anchor="start">新消息和旧消息要分开看</text>
+<rect x="23" y="84" width="357" height="435" rx="18" fill="#EEF4FF" stroke="none" stroke-width="1.8"/>
+<text x="47" y="130" font-size="28" fill="#205AB4" font-weight="700" text-anchor="start">A 机房 · 故障前</text>
+<rect x="520" y="84" width="357" height="435" rx="18" fill="#EAF7F6" stroke="none" stroke-width="1.8"/>
+<text x="544" y="130" font-size="28" fill="#087B73" font-weight="700" text-anchor="start">B 机房 · 接管后</text>
+<rect x="54" y="155" width="294" height="69" rx="13" fill="#FFFFFF" stroke="#C9D7E7" stroke-width="1.8"/>
+<text x="201" y="198.34" font-size="26" fill="#172B4D" font-weight="640" text-anchor="middle">最后一笔报名</text>
+<path d="M201 225 L201 282" fill="none" stroke="#516480" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.6" marker-end="url(#tip-ctl)"/>
+<text x="219" y="263" font-size="22" fill="#516480" font-weight="570" text-anchor="start">发送</text>
+<rect x="54" y="284" width="294" height="70" rx="13" fill="#FFFFFF" stroke="#C9D7E7" stroke-width="1.8"/>
+<text x="201" y="327.84" font-size="26" fill="#172B4D" font-weight="640" text-anchor="middle">队列 A</text>
+<rect x="54" y="416" width="294" height="78" rx="12" fill="#FFF6ED" stroke="#EAD0BD" stroke-width="1.8"/>
+<text x="201" y="464" font-size="25" fill="#B54A1A" font-weight="620" text-anchor="middle">邮件发出了吗？</text>
+<path d="M201 356 V414" fill="none" stroke="#516480" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.1" stroke-dasharray="9 8" marker-end="url(#tip-ctl)"/>
+<text x="219" y="393" font-size="22" fill="#516480" font-weight="570" text-anchor="start">核对进度</text>
+<rect x="552" y="155" width="294" height="69" rx="13" fill="#FFFFFF" stroke="#C9D7E7" stroke-width="1.8"/>
+<text x="699" y="198.34" font-size="26" fill="#172B4D" font-weight="640" text-anchor="middle">新报名</text>
+<path d="M699 225 L699 282" fill="none" stroke="#516480" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.6" marker-end="url(#tip-ctl)"/>
+<text x="717" y="263" font-size="22" fill="#516480" font-weight="570" text-anchor="start">发送</text>
+<rect x="552" y="284" width="294" height="70" rx="13" fill="#FFFFFF" stroke="#C9D7E7" stroke-width="1.8"/>
+<text x="699" y="327.84" font-size="26" fill="#172B4D" font-weight="640" text-anchor="middle">队列 B</text>
+<rect x="552" y="416" width="294" height="78" rx="13" fill="#FFFFFF" stroke="#C9D7E7" stroke-width="1.8"/>
+<text x="699" y="463.5" font-size="25" fill="#172B4D" font-weight="640" text-anchor="middle">发出新的确认邮件</text>
+<path d="M699 355 L699 414" fill="none" stroke="#516480" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.6" marker-end="url(#tip-ctl)"/>
+<text x="717" y="393" font-size="22" fill="#516480" font-weight="570" text-anchor="start">正常消费</text>
+</svg>

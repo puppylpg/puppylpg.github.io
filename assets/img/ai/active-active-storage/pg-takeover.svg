@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="582" viewBox="0 0 900 582" role="img" aria-labelledby="name caption">
+<title id="name">主备切换后，复制方向反转</title><desc id="caption">正常时 A 写入，WAL 从 A 复制到 B。故障中隔离 A，B 接管。A 恢复为备库后，从 B 复制 WAL。</desc>
+<style>text{font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif}</style>
+<defs>
+<marker id="tip-ctl" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="14" refX="14" refY="7" orient="auto"><path d="M0 0 L15 7 L0 14 L3 7 Z" fill="#516480"/></marker>
+<marker id="tip-read" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="14" refX="14" refY="7" orient="auto"><path d="M0 0 L15 7 L0 14 L3 7 Z" fill="#205AB4"/></marker>
+<marker id="tip-write" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="14" refX="14" refY="7" orient="auto"><path d="M0 0 L15 7 L0 14 L3 7 Z" fill="#B54A1A"/></marker>
+<marker id="tip-wal" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="14" refX="14" refY="7" orient="auto"><path d="M0 0 L15 7 L0 14 L3 7 Z" fill="#087B73"/></marker>
+</defs>
+<rect x="0" y="0" width="900" height="582" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.8"/>
+<text x="30" y="50" font-size="32" fill="#172B4D" font-weight="720" text-anchor="start">主备切换后，复制方向反转</text>
+<path d="M703 40 L743 40" fill="none" stroke="#087B73" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.8" stroke-dasharray="9 8" marker-end="url(#tip-wal)"/>
+<text x="752" y="48" font-size="22" fill="#087B73" font-weight="610" text-anchor="start">WAL 复制</text>
+<rect x="23" y="84" width="357" height="476" rx="18" fill="#EEF4FF" stroke="none" stroke-width="1.8"/>
+<text x="47" y="130" font-size="28" fill="#205AB4" font-weight="700" text-anchor="start">A 机房</text>
+<rect x="520" y="84" width="357" height="476" rx="18" fill="#EAF7F6" stroke="none" stroke-width="1.8"/>
+<text x="544" y="130" font-size="28" fill="#087B73" font-weight="700" text-anchor="start">B 机房</text>
+<rect x="63.5" y="165" width="275" height="87" rx="13" fill="#FFFFFF" stroke="#EFC19F" stroke-width="1.8"/>
+<text x="201" y="217.68" font-size="27" fill="#B54A1A" font-weight="640" text-anchor="middle">主库 · 可写</text>
+<rect x="561.5" y="165" width="275" height="87" rx="13" fill="#FFFFFF" stroke="#C9D7E7" stroke-width="1.8"/>
+<text x="699" y="217.68" font-size="27" fill="#172B4D" font-weight="640" text-anchor="middle">备库 · 只读</text>
+<text x="450" y="201" font-size="23" fill="#516480" font-weight="620" text-anchor="middle">正常</text>
+<rect x="63.5" y="305" width="275" height="87" rx="13" fill="#FFFFFF" stroke="#C9D7E7" stroke-width="1.8"/>
+<text x="201" y="357.68" font-size="27" fill="#172B4D" font-weight="640" text-anchor="middle">已隔离</text>
+<rect x="561.5" y="305" width="275" height="87" rx="13" fill="#FFFFFF" stroke="#EFC19F" stroke-width="1.8"/>
+<text x="699" y="357.68" font-size="27" fill="#B54A1A" font-weight="640" text-anchor="middle">主库 · 可写</text>
+<text x="450" y="341" font-size="23" fill="#516480" font-weight="620" text-anchor="middle">B 接管</text>
+<rect x="63.5" y="445" width="275" height="87" rx="13" fill="#FFFFFF" stroke="#C9D7E7" stroke-width="1.8"/>
+<text x="201" y="497.68" font-size="27" fill="#172B4D" font-weight="640" text-anchor="middle">新备库 · 只读</text>
+<rect x="561.5" y="445" width="275" height="87" rx="13" fill="#FFFFFF" stroke="#EFC19F" stroke-width="1.8"/>
+<text x="699" y="497.68" font-size="27" fill="#B54A1A" font-weight="640" text-anchor="middle">主库 · 可写</text>
+<text x="450" y="481" font-size="23" fill="#516480" font-weight="620" text-anchor="middle">恢复冗余</text>
+<path d="M341 222 L559 222" fill="none" stroke="#087B73" stroke-linecap="round" stroke-linejoin="round" stroke-width="4" stroke-dasharray="9 8" marker-end="url(#tip-wal)"/>
+<path d="M559 502 L341 502" fill="none" stroke="#087B73" stroke-linecap="round" stroke-linejoin="round" stroke-width="4" stroke-dasharray="9 8" marker-end="url(#tip-wal)"/>
+<text x="450" y="377" font-size="21" fill="#516480" font-weight="520" text-anchor="middle">复制中断</text>
+<path d="M201 254 L201 303" fill="none" stroke="#516480" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" marker-end="url(#tip-ctl)"/>
+<path d="M699 254 L699 303" fill="none" stroke="#516480" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" marker-end="url(#tip-ctl)"/>
+<path d="M201 394 L201 443" fill="none" stroke="#516480" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" marker-end="url(#tip-ctl)"/>
+<path d="M699 394 L699 443" fill="none" stroke="#516480" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" marker-end="url(#tip-ctl)"/>
+</svg>

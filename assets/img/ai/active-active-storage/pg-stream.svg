@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="600" viewBox="0 0 900 600" role="img" aria-labelledby="name caption">
+<title id="name">从生成 WAL 到查询可见</title><desc id="caption">沿编号阅读，主库生成日志并传输给备库。备库接收、落盘、回放提交记录后，新查询才能读到变更。</desc>
+<style>text{font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif}</style>
+<defs>
+<marker id="tip-ctl" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="14" refX="14" refY="7" orient="auto"><path d="M0 0 L15 7 L0 14 L3 7 Z" fill="#516480"/></marker>
+<marker id="tip-read" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="14" refX="14" refY="7" orient="auto"><path d="M0 0 L15 7 L0 14 L3 7 Z" fill="#205AB4"/></marker>
+<marker id="tip-write" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="14" refX="14" refY="7" orient="auto"><path d="M0 0 L15 7 L0 14 L3 7 Z" fill="#B54A1A"/></marker>
+<marker id="tip-wal" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="14" refX="14" refY="7" orient="auto"><path d="M0 0 L15 7 L0 14 L3 7 Z" fill="#087B73"/></marker>
+</defs>
+<rect x="0" y="0" width="900" height="600" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.8"/>
+<text x="30" y="50" font-size="32" fill="#172B4D" font-weight="720" text-anchor="start">从生成 WAL 到查询可见</text>
+<text x="869" y="50" font-size="23" fill="#516480" font-weight="500" text-anchor="end">一笔已提交的更新</text>
+<rect x="23" y="84" width="357" height="490" rx="18" fill="#EEF4FF" stroke="none" stroke-width="1.8"/>
+<text x="47" y="130" font-size="28" fill="#205AB4" font-weight="700" text-anchor="start">A 机房 · 主库</text>
+<rect x="520" y="84" width="357" height="490" rx="18" fill="#EAF7F6" stroke="none" stroke-width="1.8"/>
+<text x="544" y="130" font-size="28" fill="#087B73" font-weight="700" text-anchor="start">B 机房 · 备库</text>
+<rect x="49" y="153" width="304" height="97" rx="13" fill="#FFFFFF" stroke="#C9D7E7" stroke-width="1.8"/>
+<rect x="61" y="169" width="35" height="35" rx="18" fill="#205AB4" stroke="none" stroke-width="1.8"/>
+<text x="78.5" y="194" font-size="22" fill="#FFFFFF" font-weight="670" text-anchor="middle">1</text>
+<text x="217" y="195" font-size="25" fill="#172B4D" font-weight="640" text-anchor="middle">执行 SQL</text>
+<text x="201" y="230" font-size="22" fill="#516480" font-weight="510" text-anchor="middle">计算需要修改的记录</text>
+<rect x="49" y="303" width="304" height="97" rx="13" fill="#FFFFFF" stroke="#C9D7E7" stroke-width="1.8"/>
+<rect x="61" y="319" width="35" height="35" rx="18" fill="#205AB4" stroke="none" stroke-width="1.8"/>
+<text x="78.5" y="344" font-size="22" fill="#FFFFFF" font-weight="670" text-anchor="middle">2</text>
+<text x="217" y="345" font-size="25" fill="#172B4D" font-weight="640" text-anchor="middle">生成 WAL</text>
+<text x="201" y="380" font-size="22" fill="#516480" font-weight="510" text-anchor="middle">记录表和索引的变化</text>
+<rect x="49" y="453" width="304" height="97" rx="13" fill="#FFFFFF" stroke="#C9D7E7" stroke-width="1.8"/>
+<rect x="61" y="469" width="35" height="35" rx="18" fill="#205AB4" stroke="none" stroke-width="1.8"/>
+<text x="78.5" y="494" font-size="22" fill="#FFFFFF" font-weight="670" text-anchor="middle">3</text>
+<text x="217" y="495" font-size="25" fill="#172B4D" font-weight="640" text-anchor="middle">walsender</text>
+<text x="201" y="530" font-size="22" fill="#516480" font-weight="510" text-anchor="middle">按日志位置持续发送</text>
+<rect x="547" y="453" width="304" height="97" rx="13" fill="#FFFFFF" stroke="#C9D7E7" stroke-width="1.8"/>
+<rect x="559" y="469" width="35" height="35" rx="18" fill="#087B73" stroke="none" stroke-width="1.8"/>
+<text x="576.5" y="494" font-size="22" fill="#FFFFFF" font-weight="670" text-anchor="middle">4</text>
+<text x="715" y="495" font-size="25" fill="#172B4D" font-weight="640" text-anchor="middle">walreceiver</text>
+<text x="699" y="530" font-size="22" fill="#516480" font-weight="510" text-anchor="middle">接收并保存日志</text>
+<rect x="547" y="303" width="304" height="97" rx="13" fill="#FFFFFF" stroke="#C9D7E7" stroke-width="1.8"/>
+<rect x="559" y="319" width="35" height="35" rx="18" fill="#087B73" stroke="none" stroke-width="1.8"/>
+<text x="576.5" y="344" font-size="22" fill="#FFFFFF" font-weight="670" text-anchor="middle">5</text>
+<text x="715" y="345" font-size="25" fill="#172B4D" font-weight="640" text-anchor="middle">恢复进程回放</text>
+<text x="699" y="380" font-size="22" fill="#516480" font-weight="510" text-anchor="middle">应用修改和提交记录</text>
+<rect x="547" y="153" width="304" height="97" rx="13" fill="#FFFFFF" stroke="#C9D7E7" stroke-width="1.8"/>
+<rect x="559" y="169" width="35" height="35" rx="18" fill="#087B73" stroke="none" stroke-width="1.8"/>
+<text x="576.5" y="194" font-size="22" fill="#FFFFFF" font-weight="670" text-anchor="middle">6</text>
+<text x="715" y="195" font-size="25" fill="#172B4D" font-weight="640" text-anchor="middle">新查询可见</text>
+<text x="699" y="230" font-size="22" fill="#516480" font-weight="510" text-anchor="middle">读到已提交的结果</text>
+<path d="M201 251 L201 301" fill="none" stroke="#516480" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.6" marker-end="url(#tip-ctl)"/>
+<path d="M699 301 L699 251" fill="none" stroke="#516480" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.6" marker-end="url(#tip-ctl)"/>
+<path d="M201 401 L201 451" fill="none" stroke="#516480" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.6" marker-end="url(#tip-ctl)"/>
+<path d="M699 451 L699 401" fill="none" stroke="#516480" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.6" marker-end="url(#tip-ctl)"/>
+<path d="M355 504 L545 504" fill="none" stroke="#087B73" stroke-linecap="round" stroke-linejoin="round" stroke-width="4" stroke-dasharray="9 8" marker-end="url(#tip-wal)"/>
+<text x="450" y="487" font-size="24" fill="#087B73" font-weight="650" text-anchor="middle">WAL 流</text>
+</svg>

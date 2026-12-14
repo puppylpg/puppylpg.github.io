@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="810" viewBox="0 0 900 810" role="img" aria-labelledby="name caption">
+<title id="name">PostgreSQL 主备架构</title><desc id="caption">A 机房运行主库和 Patroni A，B 机房运行备库和 Patroni B。HAProxy 分别检查两边的主库身份，只向 A 转发写连接。A 向 B 复制 WAL，两边的 Patroni 通过 etcd 协调主节点锁。</desc>
+<style>text{font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif}</style>
+<defs>
+<marker id="tip-ctl" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="14" refX="14" refY="7" orient="auto"><path d="M0 0 L15 7 L0 14 L3 7 Z" fill="#516480"/></marker>
+<marker id="tip-read" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="14" refX="14" refY="7" orient="auto"><path d="M0 0 L15 7 L0 14 L3 7 Z" fill="#205AB4"/></marker>
+<marker id="tip-write" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="14" refX="14" refY="7" orient="auto"><path d="M0 0 L15 7 L0 14 L3 7 Z" fill="#B54A1A"/></marker>
+<marker id="tip-wal" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="14" refX="14" refY="7" orient="auto"><path d="M0 0 L15 7 L0 14 L3 7 Z" fill="#087B73"/></marker>
+</defs>
+<rect x="0" y="0" width="900" height="810" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.8"/>
+<text x="30" y="50" font-size="32" fill="#172B4D" font-weight="720" text-anchor="start">PostgreSQL 主备架构</text>
+<path d="M448 40 L488 40" fill="none" stroke="#B54A1A" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.8" marker-end="url(#tip-write)"/>
+<text x="497" y="48" font-size="22" fill="#B54A1A" font-weight="610" text-anchor="start">写连接</text>
+<path d="M598 40 L638 40" fill="none" stroke="#087B73" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.8" stroke-dasharray="9 8" marker-end="url(#tip-wal)"/>
+<text x="647" y="48" font-size="22" fill="#087B73" font-weight="610" text-anchor="start">复制</text>
+<path d="M722 40 L762 40" fill="none" stroke="#516480" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.8" marker-end="url(#tip-ctl)"/>
+<text x="771" y="48" font-size="22" fill="#516480" font-weight="610" text-anchor="start">管理与探测</text>
+<rect x="330" y="83" width="240" height="61" rx="13" fill="#FFFFFF" stroke="#C9D7E7" stroke-width="1.8"/>
+<text x="450" y="122.34" font-size="26" fill="#172B4D" font-weight="640" text-anchor="middle">应用连接池</text>
+<path d="M450 145 L450 191" fill="none" stroke="#B54A1A" stroke-linecap="round" stroke-linejoin="round" stroke-width="5" marker-end="url(#tip-write)"/>
+<rect x="286" y="193" width="328" height="69" rx="15" fill="#F4F6FA" stroke="#C9D7E7" stroke-width="1.8"/>
+<text x="450" y="237" font-size="28" fill="#172B4D" font-weight="680" text-anchor="middle">HAProxy · 写入口</text>
+<rect x="44" y="329" width="336" height="336" rx="18" fill="#EEF4FF" stroke="none" stroke-width="1.8"/>
+<text x="68" y="375" font-size="28" fill="#205AB4" font-weight="700" text-anchor="start">A 机房</text>
+<rect x="520" y="329" width="336" height="336" rx="18" fill="#EAF7F6" stroke="none" stroke-width="1.8"/>
+<text x="544" y="375" font-size="28" fill="#087B73" font-weight="700" text-anchor="start">B 机房</text>
+<rect x="71" y="398" width="282" height="97" rx="13" fill="#FFFFFF" stroke="#C9D7E7" stroke-width="1.8"/>
+<text x="212" y="437" font-size="27" fill="#172B4D" font-weight="650" text-anchor="middle">PostgreSQL A</text>
+<text x="212" y="474" font-size="23" fill="#205AB4" font-weight="550" text-anchor="middle">主库 · 接受写入</text>
+<rect x="71" y="550" width="282" height="97" rx="13" fill="#FFFFFF" stroke="#C9D7E7" stroke-width="1.8"/>
+<text x="212" y="589" font-size="27" fill="#172B4D" font-weight="650" text-anchor="middle">Patroni A</text>
+<text x="212" y="626" font-size="23" fill="#205AB4" font-weight="550" text-anchor="middle">持有主节点锁</text>
+<path d="M212 549 L212 497" fill="none" stroke="#516480" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" marker-end="url(#tip-ctl)"/>
+<text x="230" y="532" font-size="22" fill="#516480" font-weight="540" text-anchor="start">管理</text>
+<rect x="547" y="398" width="282" height="97" rx="13" fill="#FFFFFF" stroke="#C9D7E7" stroke-width="1.8"/>
+<text x="688" y="437" font-size="27" fill="#172B4D" font-weight="650" text-anchor="middle">PostgreSQL B</text>
+<text x="688" y="474" font-size="23" fill="#087B73" font-weight="550" text-anchor="middle">备库 · 只读</text>
+<rect x="547" y="550" width="282" height="97" rx="13" fill="#FFFFFF" stroke="#C9D7E7" stroke-width="1.8"/>
+<text x="688" y="589" font-size="27" fill="#172B4D" font-weight="650" text-anchor="middle">Patroni B</text>
+<text x="688" y="626" font-size="23" fill="#087B73" font-weight="550" text-anchor="middle">跟踪主节点锁</text>
+<path d="M688 549 L688 497" fill="none" stroke="#516480" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" marker-end="url(#tip-ctl)"/>
+<text x="706" y="532" font-size="22" fill="#516480" font-weight="540" text-anchor="start">管理</text>
+<path d="M380 264 V290 Q380 302 368 302 H305 Q293 302 293 314 V396" fill="none" stroke="#B54A1A" stroke-linecap="round" stroke-linejoin="round" stroke-width="5" marker-end="url(#tip-write)"/>
+<text x="261" y="292" font-size="23" fill="#B54A1A" font-weight="640" text-anchor="middle">转发写连接</text>
+<path d="M355 450 L545 450" fill="none" stroke="#087B73" stroke-linecap="round" stroke-linejoin="round" stroke-width="4" stroke-dasharray="9 8" marker-end="url(#tip-wal)"/>
+<text x="450" y="433" font-size="23" fill="#087B73" font-weight="660" text-anchor="middle">WAL 流复制</text>
+<path d="M284 227 H33 Q21 227 21 239 V586 Q21 598 33 598 H69" fill="none" stroke="#516480" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" marker-end="url(#tip-ctl)"/>
+<path d="M616 227 H867 Q879 227 879 239 V586 Q879 598 867 598 H831" fill="none" stroke="#516480" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" marker-end="url(#tip-ctl)"/>
+<text x="145" y="211" font-size="23" fill="#516480" font-weight="600" text-anchor="middle">检查 /primary</text>
+<text x="755" y="211" font-size="23" fill="#516480" font-weight="600" text-anchor="middle">检查 /primary</text>
+<rect x="248" y="710" width="404" height="77" rx="13" fill="#F4F6FA" stroke="#C9D7E7" stroke-width="1.8"/>
+<text x="450" y="758" font-size="27" fill="#172B4D" font-weight="650" text-anchor="middle">etcd 集群 · 主节点锁</text>
+<path d="M151 649 V737 Q151 749 163 749 H246" fill="none" stroke="#516480" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" marker-end="url(#tip-ctl)"/>
+<path d="M749 649 V737 Q749 749 737 749 H654" fill="none" stroke="#516480" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" marker-end="url(#tip-ctl)"/>
+<text x="132" y="716" font-size="23" fill="#516480" font-weight="590" text-anchor="end">续租</text>
+<text x="767" y="716" font-size="23" fill="#516480" font-weight="590" text-anchor="start">查锁</text>
+</svg>

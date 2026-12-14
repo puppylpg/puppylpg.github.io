@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1158" viewBox="0 0 900 1158" role="img" aria-labelledby="heading desc">
+<title id="heading">同城双活的三种请求路径</title>
+<desc id="desc">左侧是 A 机房，右侧是 B 机房。Redis 的 X 和 Y 分片各自从本地主节点复制到对端。RDS 两地都写 A 主库，B 可读本地备库。MQ 各自在本地收发消息。</desc>
+<style>text{font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif} .rule{stroke-linecap:round;stroke-linejoin:round}</style>
+<defs>
+<marker id="tip-navy" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="14" refX="14" refY="7" orient="auto"><path d="M0 0 L15 7 L0 14 L3 7 Z" fill="#172B4D"/></marker>
+<marker id="tip-muted" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="14" refX="14" refY="7" orient="auto"><path d="M0 0 L15 7 L0 14 L3 7 Z" fill="#4F6381"/></marker>
+<marker id="tip-read" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="14" refX="14" refY="7" orient="auto"><path d="M0 0 L15 7 L0 14 L3 7 Z" fill="#205AB4"/></marker>
+<marker id="tip-write" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="14" refX="14" refY="7" orient="auto"><path d="M0 0 L15 7 L0 14 L3 7 Z" fill="#B54A1A"/></marker>
+<marker id="tip-sync" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="14" refX="14" refY="7" orient="auto"><path d="M0 0 L15 7 L0 14 L3 7 Z" fill="#087B73"/></marker>
+</defs>
+<rect x="0" y="0" width="900" height="1158" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.7"/>
+<text x="30" y="50" font-size="33" font-weight="730" fill="#172B4D" text-anchor="start">同城双活的三种请求路径</text>
+<path class="rule" d="M472 39 L510 39" stroke="#205AB4" stroke-width="3.6" fill="none" marker-end="url(#tip-read)"/>
+<text x="518" y="47" font-size="21" font-weight="600" fill="#205AB4" text-anchor="start">读</text>
+<path class="rule" d="M573 39 L611 39" stroke="#B54A1A" stroke-width="3.6" fill="none" marker-end="url(#tip-write)"/>
+<text x="619" y="47" font-size="21" font-weight="600" fill="#B54A1A" text-anchor="start">写</text>
+<path class="rule" d="M671 39 L709 39" stroke="#087B73" stroke-width="3.6" fill="none" stroke-dasharray="9 9" marker-end="url(#tip-sync)"/>
+<text x="717" y="47" font-size="21" font-weight="600" fill="#087B73" text-anchor="start">复制</text>
+<path class="rule" d="M795 39 L833 39" stroke="#4F6381" stroke-width="3.6" fill="none" marker-end="url(#tip-muted)"/>
+<text x="841" y="47" font-size="21" font-weight="600" fill="#4F6381" text-anchor="start">消息</text>
+<rect x="24" y="78" width="354" height="57" rx="13" fill="#EEF4FF" stroke="none" stroke-width="1.7"/>
+<text x="201" y="117" font-size="29" font-weight="720" fill="#205AB4" text-anchor="middle">A 机房</text>
+<rect x="522" y="78" width="354" height="57" rx="13" fill="#EAF7F6" stroke="none" stroke-width="1.7"/>
+<text x="699" y="117" font-size="29" font-weight="720" fill="#087B73" text-anchor="middle">B 机房</text>
+<g id="redis">
+<rect x="23" y="204" width="355" height="260" rx="17" fill="#EEF4FF" stroke="none" stroke-width="1.7"/>
+<rect x="522" y="204" width="355" height="260" rx="17" fill="#EAF7F6" stroke="none" stroke-width="1.7"/>
+<text x="33" y="182" font-size="30" font-weight="740" fill="#172B4D" text-anchor="start">Redis</text>
+<text x="150" y="181" font-size="24" font-weight="500" fill="#4F6381" text-anchor="start">两地各写一组键，分别向对端复制</text>
+<rect x="88.5" y="222" width="225" height="54" rx="12" fill="#FFFFFF" stroke="#CFDBEA" stroke-width="1.7"/>
+<text x="201" y="257.75" font-size="25" font-weight="600" fill="#172B4D" text-anchor="middle">应用 A</text>
+<path class="rule" d="M151 277 L151 341" stroke="#205AB4" stroke-width="3.6" fill="none" marker-end="url(#tip-read)"/>
+<text x="137" y="316" font-size="23" font-weight="650" fill="#205AB4" text-anchor="end">读 X</text>
+<path class="rule" d="M251 277 L251 341" stroke="#B54A1A" stroke-width="3.6" fill="none" marker-end="url(#tip-write)"/>
+<text x="265" y="316" font-size="23" font-weight="650" fill="#B54A1A" text-anchor="start">写 X</text>
+<rect x="62" y="343" width="278" height="103" rx="13" fill="#FFFFFF" stroke="#CFDBEA" stroke-width="1.7"/>
+<text x="201" y="383" font-size="26" font-weight="660" fill="#172B4D" text-anchor="middle">Redis A</text>
+<text x="201" y="423" font-size="23" font-weight="500" fill="#4F6381" text-anchor="middle">X 主节点 · Y 副本</text>
+<rect x="586.5" y="222" width="225" height="54" rx="12" fill="#FFFFFF" stroke="#CFDBEA" stroke-width="1.7"/>
+<text x="699" y="257.75" font-size="25" font-weight="600" fill="#172B4D" text-anchor="middle">应用 B</text>
+<path class="rule" d="M649 277 L649 341" stroke="#205AB4" stroke-width="3.6" fill="none" marker-end="url(#tip-read)"/>
+<text x="635" y="316" font-size="23" font-weight="650" fill="#205AB4" text-anchor="end">读 Y</text>
+<path class="rule" d="M749 277 L749 341" stroke="#B54A1A" stroke-width="3.6" fill="none" marker-end="url(#tip-write)"/>
+<text x="763" y="316" font-size="23" font-weight="650" fill="#B54A1A" text-anchor="start">写 Y</text>
+<rect x="560" y="343" width="278" height="103" rx="13" fill="#FFFFFF" stroke="#CFDBEA" stroke-width="1.7"/>
+<text x="699" y="383" font-size="26" font-weight="660" fill="#172B4D" text-anchor="middle">Redis B</text>
+<text x="699" y="423" font-size="23" font-weight="500" fill="#4F6381" text-anchor="middle">Y 主节点 · X 副本</text>
+<path class="rule" d="M342 378 L558 378" stroke="#087B73" stroke-width="3.6" fill="none" stroke-dasharray="9 9" marker-end="url(#tip-sync)"/>
+<text x="450" y="366" font-size="23" font-weight="650" fill="#087B73" text-anchor="middle">复制 X</text>
+<path class="rule" d="M558 434 L342 434" stroke="#087B73" stroke-width="3.6" fill="none" stroke-dasharray="9 9" marker-end="url(#tip-sync)"/>
+<text x="450" y="422" font-size="23" font-weight="650" fill="#087B73" text-anchor="middle">复制 Y</text>
+</g>
+<g id="rds">
+<rect x="23" y="538" width="355" height="245" rx="17" fill="#EEF4FF" stroke="none" stroke-width="1.7"/>
+<rect x="522" y="538" width="355" height="245" rx="17" fill="#EAF7F6" stroke="none" stroke-width="1.7"/>
+<text x="33" y="516" font-size="30" font-weight="740" fill="#172B4D" text-anchor="start">RDS</text>
+<text x="150" y="515" font-size="24" font-weight="500" fill="#4F6381" text-anchor="start">两地都写 A 主库，B 可就近读备库</text>
+<rect x="88.5" y="558" width="225" height="54" rx="12" fill="#FFFFFF" stroke="#CFDBEA" stroke-width="1.7"/>
+<text x="201" y="593.75" font-size="25" font-weight="600" fill="#172B4D" text-anchor="middle">应用 A</text>
+<rect x="586.5" y="558" width="225" height="54" rx="12" fill="#FFFFFF" stroke="#CFDBEA" stroke-width="1.7"/>
+<text x="699" y="593.75" font-size="25" font-weight="600" fill="#172B4D" text-anchor="middle">应用 B</text>
+<rect x="62" y="679" width="278" height="83" rx="12" fill="#FFFFFF" stroke="#CFDBEA" stroke-width="1.7"/>
+<text x="201" y="729.95" font-size="27" font-weight="600" fill="#172B4D" text-anchor="middle">A 主库</text>
+<rect x="560" y="679" width="278" height="83" rx="12" fill="#FFFFFF" stroke="#CFDBEA" stroke-width="1.7"/>
+<text x="699" y="729.95" font-size="27" font-weight="600" fill="#172B4D" text-anchor="middle">B 备库</text>
+<path class="rule" d="M151 613 L151 677" stroke="#205AB4" stroke-width="3.6" fill="none" marker-end="url(#tip-read)"/>
+<text x="137" y="652" font-size="23" font-weight="650" fill="#205AB4" text-anchor="end">读</text>
+<path class="rule" d="M251 613 L251 677" stroke="#B54A1A" stroke-width="3.6" fill="none" marker-end="url(#tip-write)"/>
+<text x="265" y="652" font-size="23" font-weight="650" fill="#B54A1A" text-anchor="start">写</text>
+<path class="rule" d="M699 613 L699 677" stroke="#205AB4" stroke-width="3.6" fill="none" marker-end="url(#tip-read)"/>
+<text x="717" y="654" font-size="23" font-weight="650" fill="#205AB4" text-anchor="start">读</text>
+<path class="rule" d="M585 585 H462 Q450 585 450 597 V688 Q450 700 438 700 H342" stroke="#B54A1A" stroke-width="3.6" fill="none" marker-end="url(#tip-write)"/>
+<text x="432" y="638" font-size="23" font-weight="650" fill="#B54A1A" text-anchor="end">跨机房写</text>
+<path class="rule" d="M342 750 L558 750" stroke="#087B73" stroke-width="3.6" fill="none" stroke-dasharray="9 9" marker-end="url(#tip-sync)"/>
+<text x="450" y="738" font-size="23" font-weight="650" fill="#087B73" text-anchor="middle">主从复制</text>
+</g>
+<g id="mq">
+<rect x="23" y="856" width="355" height="273" rx="17" fill="#EEF4FF" stroke="none" stroke-width="1.7"/>
+<rect x="522" y="856" width="355" height="273" rx="17" fill="#EAF7F6" stroke="none" stroke-width="1.7"/>
+<text x="33" y="834" font-size="30" font-weight="740" fill="#172B4D" text-anchor="start">MQ</text>
+<text x="150" y="833" font-size="24" font-weight="500" fill="#4F6381" text-anchor="start">生产和消费都在本机房完成</text>
+<rect x="88.5" y="873" width="225" height="49" rx="12" fill="#FFFFFF" stroke="#CFDBEA" stroke-width="1.7"/>
+<text x="201" y="905.9" font-size="24" font-weight="600" fill="#172B4D" text-anchor="middle">生产者 A</text>
+<rect x="62" y="968" width="278" height="49" rx="12" fill="#FFFFFF" stroke="#CFDBEA" stroke-width="1.7"/>
+<text x="201" y="1000.9" font-size="24" font-weight="600" fill="#172B4D" text-anchor="middle">队列 A</text>
+<rect x="88.5" y="1063" width="225" height="49" rx="12" fill="#FFFFFF" stroke="#CFDBEA" stroke-width="1.7"/>
+<text x="201" y="1095.9" font-size="24" font-weight="600" fill="#172B4D" text-anchor="middle">消费者 A</text>
+<path class="rule" d="M201 923 L201 966" stroke="#4F6381" stroke-width="3.6" fill="none" marker-end="url(#tip-muted)"/>
+<path class="rule" d="M201 1018 L201 1061" stroke="#4F6381" stroke-width="3.6" fill="none" marker-end="url(#tip-muted)"/>
+<text x="219" y="952" font-size="21" font-weight="600" fill="#4F6381" text-anchor="start">发送</text>
+<text x="219" y="1047" font-size="21" font-weight="600" fill="#4F6381" text-anchor="start">消费</text>
+<rect x="586.5" y="873" width="225" height="49" rx="12" fill="#FFFFFF" stroke="#CFDBEA" stroke-width="1.7"/>
+<text x="699" y="905.9" font-size="24" font-weight="600" fill="#172B4D" text-anchor="middle">生产者 B</text>
+<rect x="560" y="968" width="278" height="49" rx="12" fill="#FFFFFF" stroke="#CFDBEA" stroke-width="1.7"/>
+<text x="699" y="1000.9" font-size="24" font-weight="600" fill="#172B4D" text-anchor="middle">队列 B</text>
+<rect x="586.5" y="1063" width="225" height="49" rx="12" fill="#FFFFFF" stroke="#CFDBEA" stroke-width="1.7"/>
+<text x="699" y="1095.9" font-size="24" font-weight="600" fill="#172B4D" text-anchor="middle">消费者 B</text>
+<path class="rule" d="M699 923 L699 966" stroke="#4F6381" stroke-width="3.6" fill="none" marker-end="url(#tip-muted)"/>
+<path class="rule" d="M699 1018 L699 1061" stroke="#4F6381" stroke-width="3.6" fill="none" marker-end="url(#tip-muted)"/>
+<text x="717" y="952" font-size="21" font-weight="600" fill="#4F6381" text-anchor="start">发送</text>
+<text x="717" y="1047" font-size="21" font-weight="600" fill="#4F6381" text-anchor="start">消费</text>
+</g>
+</svg>
