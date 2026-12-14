@@ -1,0 +1,33 @@
+_ai/2026-12-14-active-active-storage-postgresql-mysql.md
+  s_de3859a7ab3a53::t_b1e10d2c59cb5b 1-445
+assets/img/ai/active-active-storage/mq-local.svg
+  s_de3859a7ab3a53::t_541a7b085d8903 1-36
+assets/img/ai/active-active-storage/overview.svg
+  s_de3859a7ab3a53::t_0495144d997f22 1-104
+assets/img/ai/active-active-storage/pg-reads.svg
+  s_de3859a7ab3a53::t_31a9101bf6b288 1-40
+assets/img/ai/active-active-storage/pg-stream.svg
+  s_de3859a7ab3a53::t_dc8b8098695870 1-53
+assets/img/ai/active-active-storage/pg-takeover.svg
+  s_de3859a7ab3a53::t_dd530506550ea6 1-40
+assets/img/ai/active-active-storage/pg-topology.svg
+  s_de3859a7ab3a53::t_ebe23448286c78 1-57
+assets/img/ai/active-active-storage/redis-partitions.svg
+  s_de3859a7ab3a53::t_62e2f9bdbca16d 1-30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8-2612110018.113",
+  "base_commit_sha": "acb8049f24a8326121b5481dd5446c5d3e6bef75",
+  "prompts": {},
+  "sessions": {
+    "s_de3859a7ab3a53": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27333-15c6-7510-a612-8e811bf35f29",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "puppylpg <shininglhb@163.com>"
+    }
+  }
+}
