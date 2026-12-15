@@ -47,6 +47,7 @@ Ruby 环境、本地开发完整流程以 `README.md` 为准。这里记录 agen
 | “发到 tutorial” / “发到 _tutorials” | `_tutorials/` | `[tutorial]` |
 | “更新 wiki” / 主题枢纽页、当前状态类活页面 | `_wiki/` | `[wiki]` |
 
+- 所有栏目的文章迁移或改名时，默认只保留新地址，无需为旧链接添加跳转页或重定向规则。
 - 内容归属按文章主语判断，而不是按是否用到了某项技术判断。
 - `Tech` 放技术原理、框架机制和可复用工程知识，例如 Java、Spring、Redis、Elasticsearch、Docker Engine、Docker network/storage、Linux/网络/SSH 原理、AI 推理机制等。
 - `Life` 放个人日常、生活记录和折腾实录。VPS、树莓派、家庭网络、家庭影院/影音下载、代理/V2Ray、Windows 环境排障、系统升级、网络加速等文章，即使用到 Docker、Linux、Nginx、DNS、network 等技术，也默认写入 `_life/`。
