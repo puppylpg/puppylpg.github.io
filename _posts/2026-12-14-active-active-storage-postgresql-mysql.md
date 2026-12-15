@@ -1,7 +1,7 @@
 ---
 title: "同城双活，难在存储"
 date: 2026-12-14 17:17:36 +0800
-categories: [ai]
+categories: [tech]
 tags: [high-availability, redis, postgresql, mysql, kafka, replication]
 description: "同一套双活系统里，Redis 可以两地就近读写，关系型数据库可以只写一个主库，消息队列可以各自收发。从三种安排看 PostgreSQL 的流复制、热备与故障转移，以及 MySQL 行复制的不同取舍。"
 ---
