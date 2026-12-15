@@ -1,0 +1,21 @@
+_posts/2026-12-14-active-active-storage-postgresql-mysql.md
+  s_f9529d566f2541::t_1130d1acdba5ba 4
+redirects/active-active-storage-postgresql-mysql.html
+  s_f9529d566f2541::t_730df7562332e7 1-20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8-2612110018.113",
+  "base_commit_sha": "66d2d713aed819a60890b6f5324ea3fe04476bf0",
+  "prompts": {},
+  "sessions": {
+    "s_f9529d566f2541": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27357-9020-73e1-b614-6eac9d9fdf86",
+        "model": "unknown"
+      },
+      "human_author": "puppylpg <shininglhb@163.com>"
+    }
+  }
+}
