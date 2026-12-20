@@ -1,0 +1,42 @@
+AGENTS.md
+  s_aade44c7ec0bb3::t_bf35a6757119a1 166
+  s_aade44c7ec0bb3::t_9e37ce8185633a 19,67-69,153,155,157-159,165,167-168
+_wiki/ai-llm-agent.md
+  s_bf89aafd35a524::t_69948779861151 5,16,52
+  s_aade44c7ec0bb3::t_728c26685c01b5 133-134
+.agents/skills/archive-chat/SKILL.md
+  s_aade44c7ec0bb3::t_0d0bb52917d08f 42,55
+  s_aade44c7ec0bb3::t_8831ab95439f8e 3,6,8,10,12,14,16-19,21,23,25,27,29-34,36,38,40-41,46-48,52-53
+.claude/skills/archive-chat/SKILL.md
+  s_aade44c7ec0bb3::t_c64d1ad1fc8ec8 3
+_ai/2026-12-20-deepseek-harness-plugin-market-npm.md
+  s_aade44c7ec0bb3::t_cb973d86309b66 1-347
+assets/img/ai/dsh-plugins/awesome-sorting.svg
+  s_aade44c7ec0bb3::t_b88b75afc6bd40 1-54
+assets/img/ai/dsh-plugins/npm-pnpm-storage.svg
+  s_aade44c7ec0bb3::t_521f6bb5e3c424 1-47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8-2612172125.163",
+  "base_commit_sha": "6e2eda9729916bedadb490897d146a5f6d37ecb0",
+  "prompts": {},
+  "sessions": {
+    "s_aade44c7ec0bb3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a293d5-16bb-72d0-963d-0e750da6800d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "puppylpg <shininglhb@163.com>"
+    },
+    "s_bf89aafd35a524": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26fc1-9364-7c81-b6b3-422706254c90",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "puppylpg <shininglhb@163.com>"
+    }
+  }
+}
