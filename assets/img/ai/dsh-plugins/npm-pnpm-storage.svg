@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="458" viewBox="0 0 800 458" role="img" aria-labelledby="title desc">
+  <title id="title">两个项目装同一版插件，哪些可以复用？</title>
+  <desc id="desc">npm 通常从本地缓存中取出同一个压缩包，在两个项目中各解压一份。pnpm 可以让两个项目复用本机共享存储中已经解压的文件。</desc>
+  <defs>
+    <marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="12" refY="7" orient="auto">
+      <path d="M0 0L13 7 0 14 3 7Z" fill="#596e89"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; text-anchor: middle; fill: #182c4d; font-size: 27px; font-weight: 550 }
+    .title { font-size: 32px; font-weight: 700 }
+    .head { font-size: 30px; font-weight: 680 }
+    .sub { font-size: 25px; fill: #495f7e }
+    .code { font: 25px Menlo, Consolas, monospace }
+    .blue { fill: #20559f }
+    .teal { fill: #086968 }
+    .plum { fill: #7048a1 }
+    .line { fill: none; stroke: #596e89; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; marker-end: url(#arrow) }
+    .box { fill: #fff; stroke: #c4d3e2; stroke-width: 1.6 }
+  </style>
+  <rect width="800" height="458" fill="#fff" rx="20"/>
+  <text x="400" y="53" class="title">Web 和桌面版都装了 dsh-context</text>
+  <rect x="18" y="82" width="372" height="356" fill="#eef4ff" rx="18"/>
+  <rect x="410" y="82" width="372" height="356" fill="#e6f6f3" rx="18"/>
+  <text x="204" y="133" class="title blue">npm</text>
+  <text x="596" y="133" class="title teal">pnpm</text>
+  <rect x="39" y="156" width="330" height="71" rx="12" class="box"/>
+  <rect x="431" y="156" width="330" height="71" rx="12" class="box"/>
+  <text x="204" y="202">缓存的压缩包</text>
+  <text x="596" y="202">已解压的共享文件</text>
+  <path class="line" d="M117 230V290"/>
+  <path class="line" d="M291 230V290"/>
+  <path class="line" d="M509 230V290"/>
+  <path class="line" d="M683 230V290"/>
+  <text x="204" y="271" class="sub">分别解压</text>
+  <text x="596" y="271" class="sub">直接复用</text>
+  <rect x="39" y="296" width="156" height="64" rx="12" fill="#d6e6ff"/>
+  <rect x="213" y="296" width="156" height="64" rx="12" fill="#d6e6ff"/>
+  <rect x="431" y="296" width="156" height="64" rx="12" fill="#c3ebe5"/>
+  <rect x="605" y="296" width="156" height="64" rx="12" fill="#c3ebe5"/>
+  <text x="117" y="338" class="blue">Web</text>
+  <text x="291" y="338" class="blue">桌面版</text>
+  <text x="509" y="338" class="teal">Web</text>
+  <text x="683" y="338" class="teal">桌面版</text>
+  <text x="204" y="409" class="blue">通常各存一份文件</text>
+  <text x="596" y="409" class="teal">可以共用底层文件</text>
+</svg>

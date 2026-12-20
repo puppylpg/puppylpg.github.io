@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="717" viewBox="0 0 800 717" role="img" aria-labelledby="title desc">
+  <title id="title">Awesome 目录中的四个插件，换个入口谁排在前面？</title>
+  <desc id="desc">从 Awesome 目录中选出同样的四个插件。按索引顺序，dsh-rewind-plugin 排在这四个中的第一位。按最近三十天下载量，dsh-context 以 736,987 次排在四个中的第一位。</desc>
+  <defs>
+    <marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="12" refY="7" orient="auto">
+      <path d="M0 0L13 7 0 14 3 7Z" fill="#596e89"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; text-anchor: middle; fill: #182c4d; font-size: 27px; font-weight: 550 }
+    .title { font-size: 32px; font-weight: 700 }
+    .head { font-size: 30px; font-weight: 680 }
+    .sub { font-size: 25px; fill: #495f7e }
+    .code { font: 25px Menlo, Consolas, monospace }
+    .blue { fill: #20559f }
+    .teal { fill: #086968 }
+    .plum { fill: #7048a1 }
+    .line { fill: none; stroke: #596e89; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; marker-end: url(#arrow) }
+    .box { fill: #fff; stroke: #c4d3e2; stroke-width: 1.6 }
+  </style>
+  <rect width="800" height="717" fill="#fff" rx="20"/>
+  <text x="400" y="54" class="title">同样四个插件，谁排在前面？</text>
+  <rect x="15" y="82" width="374" height="560" rx="18" fill="#eef4ff"/>
+  <rect x="411" y="82" width="374" height="560" rx="18" fill="#e6f6f3"/>
+  <text x="202" y="132" class="head blue">原生“发现”</text>
+  <text x="598" y="132" class="head teal">DSH Market</text>
+  <text x="202" y="175" class="sub">按索引文件中的顺序</text>
+  <text x="598" y="175" class="sub">按近 30 天下载量降序</text>
+  <rect x="30" y="202" width="344" height="95" rx="13" fill="#ffe9ce" stroke="#c3d2e2" stroke-width="1.6"/>
+  <text x="202" y="242" class="code" style="fill:#904a0b">dsh-rewind-plugin</text>
+  <text x="202" y="279" style="fill:#904a0b">索引第 2,759 条</text>
+  <rect x="30" y="309" width="344" height="95" rx="13" fill="#d5f3ec" stroke="#c3d2e2" stroke-width="1.6"/>
+  <text x="202" y="349" class="code" style="fill:#06635f">dsh-context</text>
+  <text x="202" y="386" style="fill:#06635f">索引第 3,835 条</text>
+  <rect x="30" y="416" width="344" height="95" rx="13" fill="#fff" stroke="#c3d2e2" stroke-width="1.6"/>
+  <text x="202" y="456" class="code" style="fill:#182c4d">dsh-mnemon</text>
+  <text x="202" y="493" style="fill:#182c4d">索引第 6,592 条</text>
+  <rect x="30" y="523" width="344" height="95" rx="13" fill="#fff" stroke="#c3d2e2" stroke-width="1.6"/>
+  <text x="202" y="563" class="code" style="fill:#182c4d">@xmanrui/dsh-im</text>
+  <text x="202" y="600" style="fill:#182c4d">索引第 8,127 条</text>
+  <rect x="426" y="202" width="344" height="95" rx="13" fill="#d5f3ec" stroke="#c3d2e2" stroke-width="1.6"/>
+  <text x="598" y="242" class="code" style="fill:#06635f">dsh-context</text>
+  <text x="598" y="279" style="fill:#06635f">736,987 次下载</text>
+  <rect x="426" y="309" width="344" height="95" rx="13" fill="#fff" stroke="#c3d2e2" stroke-width="1.6"/>
+  <text x="598" y="349" class="code" style="fill:#182c4d">dsh-mnemon</text>
+  <text x="598" y="386" style="fill:#182c4d">248,627 次下载</text>
+  <rect x="426" y="416" width="344" height="95" rx="13" fill="#fff" stroke="#c3d2e2" stroke-width="1.6"/>
+  <text x="598" y="456" class="code" style="fill:#182c4d">@xmanrui/dsh-im</text>
+  <text x="598" y="493" style="fill:#182c4d">164,720 次下载</text>
+  <rect x="426" y="523" width="344" height="95" rx="13" fill="#ffe9ce" stroke="#c3d2e2" stroke-width="1.6"/>
+  <text x="598" y="563" class="code" style="fill:#904a0b">dsh-rewind-plugin</text>
+  <text x="598" y="600" style="fill:#904a0b">99,356 次下载</text>
+  <text x="400" y="690" class="sub">下载统计期为 2026 年 11 月 20 日至 12 月 19 日</text>
+</svg>
