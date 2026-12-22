@@ -74,7 +74,7 @@ source .venv/bin/activate
 python -m pip install fastapi "uvicorn[standard]"
 ```
 
-`uvicorn[standard]` 会安装文件监视、WebSocket 等常用依赖，并在适用平台提供性能扩展，具体见[安装文档](https://uvicorn.dev/installation/)。虚拟环境的作用和命令查找关系，可继续阅读[Python venv 核心概念与实战]({% post_url 2026-06-08-python-venv-principles %})。
+`uvicorn[standard]` 会安装文件监视、WebSocket 等常用依赖，并在适用平台提供性能扩展，具体见[安装文档](https://uvicorn.dev/installation/)。为什么激活环境后，`python` 和 `uvicorn` 都会优先用项目里的版本？可以接着看 [venv 的环境隔离和命令查找原理]({% post_url 2026-12-22-python-environments-conda-venv-uv %})。
 
 创建 `main.py`：
 
