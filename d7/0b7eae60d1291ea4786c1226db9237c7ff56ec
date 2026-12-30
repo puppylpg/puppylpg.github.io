@@ -1,0 +1,21 @@
+_posts/2026-12-30-agent-runtime-sdk-sandbox.md
+  s_31bfdf4691ad9d::t_eb347bf6820c87 4
+_wiki/ai-llm-agent.md
+  s_31bfdf4691ad9d::t_babc49036c6865 136
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.10",
+  "base_commit_sha": "d70b7eae60d1291ea4786c1226db9237c7ff56ec",
+  "prompts": {},
+  "sessions": {
+    "s_31bfdf4691ad9d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c5a9-2e0b-75c2-89a4-3f3d8701269a",
+        "model": "unknown"
+      },
+      "human_author": "puppylpg <shininglhb@163.com>"
+    }
+  }
+}
