@@ -2,7 +2,7 @@
 title: "Agent Runtime 到底是什么？顺着 Claude Code 和 Codex 的 SDK 往下看"
 date: 2026-12-30 16:42:21 +0800
 categories: [tech]
-tags: [agent, agent-loop, runtime, sdk, sandbox, claude-code, codex, openai]
+tags: [agent, agent-loop, runtime, sdk, sandbox, mcp, claude-code, codex, openai]
 description: "JRE 是运行环境，JRE 自己又跑在哪儿？拆开 Claude Agent SDK 和 Codex SDK 的安装包，再看 OpenAI 的模型 API、Agents API 和 Agents SDK v0、v1，追一追到底是谁在执行 Agent Loop。"
 ---
 
@@ -134,34 +134,91 @@ $ ./claude_agent_sdk/_bundled/claude --version
 
 反过来，如果只留那几个 Python 文件，把机器上的 `claude` 都删了呢？`client.query()` 还在，可它能把问题发给谁？
 
-更有意思的是，我还能在 Python 里给 Claude Code 注册一个 [MCP 工具](https://github.com/anthropics/claude-agent-sdk-python/blob/v0.2.189/src/claude_agent_sdk/_internal/query.py#L711-L743)。模型一旦要求调用它，Claude Code 还得把请求送回我的 Python 进程，等这边执行完函数，再拿着结果去问模型。
+所以这里有两个循环。**我写的 `async for` 在读消息，Claude Code 里面那个 Agent Loop 在推进任务。** 这两个循环分处两个进程，等我想给 Claude Code 加个工具的时候，区别就出来了。
 
-比如我把查订单的 `get_order` 注册成工具，再问 Claude Code 一句“DEMO-1001 多少钱？”
+### 查个本地订单，怎么还用上 MCP 了？
+
+我在 [agent-runtimes](https://github.com/puppylpg/agent-runtimes/blob/afc709a1e8d7aea3e7433325bf3224f5a07a76d8/shared/orders.py#L53-L55) 里写了个查订单的函数，订单就存在一个 Python 字典里。想知道 DEMO-1001 多少钱，一行 `get_order("DEMO-1001")` 就查到了。结果一翻 [Claude Agent SDK 的文档](https://code.claude.com/docs/en/agent-sdk/custom-tools)，还得给它建个 MCP Server。我都能直接调这个函数了，干吗还要起个服务？
+
+先看我自己写 Agent Loop 会怎么做。假设已经把工具名、用途和参数格式发给了模型，模型也回了，要求查一下 DEMO-1001。把中间调工具的几行单拎出来，大概就是这样。
+
+```python
+from shared.orders import get_order
+
+tools = {"get_order": get_order}
+
+# 从模型回复里解析出来的工具名和参数
+name = "get_order"
+args = {"orderId": "DEMO-1001"}
+result = tools[name](**args)
+```
+
+留意 `tools = {"get_order": get_order}` 里两个长得几乎一样的 `get_order`。**带引号的那个是名字，可以发给模型。不带引号的那个是函数，留在我的 Python 进程里。** 模型把名字和参数发回来，我就能用左边的名字找到右边的函数。查完把结果带上，再问一次模型。
+
+我用 Google ADK 搭的那个循环也是这么干的。[注册时传入 `FunctionTool(get_order)`](https://github.com/puppylpg/agent-runtimes/blob/afc709a1e8d7aea3e7433325bf3224f5a07a76d8/frameworks/google-adk/framework/loop.py#L35-L36)，等模型回复，再[从 `request.tools_dict` 里按名字取出来调用](https://github.com/puppylpg/agent-runtimes/blob/afc709a1e8d7aea3e7433325bf3224f5a07a76d8/frameworks/google-adk/framework/loop.py#L70-L77)。**循环和函数在同一个进程里，调工具这一步用不着跨进程通信，也用不着 MCP。** 模型在远端并不影响这件事。
+
+换成 Claude Agent SDK，收到模型回复的是 `claude` 子进程。它就算知道要查哪笔订单，上哪儿找那个不带引号的 `get_order`？字典在我这个 Python 进程里，连同字典里的函数对象，它都访问不到。哪怕把 `claude` 换成另一个独立启动的 Python 程序，问题也一样。
+
+要调用我进程里的这个函数，`claude` 就得把名字和参数发回来。**两个进程得通信，至于消息怎么写，双方约好就行。** Claude Code 本来就能接 [MCP（Model Context Protocol）](https://modelcontextprotocol.io/docs/learn/architecture) 服务。它用 `tools/list` 询问有哪些工具、每个工具要传什么参数，再用 `tools/call` 指定工具名和参数发起调用。Python SDK 也按这套协议回答，Claude Code 就能用同一套办法调用我写的函数和外部服务提供的工具。
+
+再看我建的那个“服务”。把[回调函数](https://github.com/puppylpg/agent-runtimes/blob/afc709a1e8d7aea3e7433325bf3224f5a07a76d8/sdks/claude-sdk/claude_mcp.py#L13-L29)和[注册它的地方](https://github.com/puppylpg/agent-runtimes/blob/afc709a1e8d7aea3e7433325bf3224f5a07a76d8/sdks/claude-sdk/agent.py#L49-L55)放到一起，省掉几个配置项。
+
+```python
+import json
+from claude_agent_sdk import ClaudeAgentOptions, create_sdk_mcp_server, tool
+from shared.orders import get_order
+
+@tool("get_order", "根据订单号查订单，金额单位为分", {"orderId": str})
+async def claude_get_order(args):
+    result = get_order(args["orderId"])
+    return {
+        "is_error": "error" in result,
+        "content": [{"type": "text", "text": json.dumps(result, ensure_ascii=False)}],
+    }
+
+orders = create_sdk_mcp_server(name="orders", tools=[claude_get_order])
+options = ClaudeAgentOptions(
+    mcp_servers={"orders": orders},
+    allowed_tools=["mcp__orders__get_order"],
+)
+```
+
+前面创建客户端的地方改成 `ClaudeSDKClient(options=options)` 就行了。`mcp_servers` 告诉 Claude Code 去哪儿找工具，`allowed_tools` 让它查订单时不用再问我同不同意。注意这版 SDK 还有个很容易让人误会的 `ClaudeAgentOptions.tools`，它用来选 Claude Code 的内置工具，往里面塞个 Python 函数可不行。
+
+那文档说的“进程内 MCP Server”跟刚才说的“跨进程通信”矛盾吗？**得看跟谁在同一个进程里。** 这个 MCP Server 跟我的 Python 应用在一起，没开 HTTP 端口，也没再起第三个进程。跟它通信的 Claude Code 在另一个进程里。
+
+为了看清来回传的究竟是什么，我把模型接口换成本地模拟服务，让它第一轮固定要求查 DEMO-1001。SDK、Claude Code 子进程和查订单的函数都照常跑。省略初始化握手，这次调用是这样的。
 
 ```mermaid
 sequenceDiagram
     participant P as Python 应用与 SDK
     participant C as Claude Code 子进程
-    participant M as 远端模型
-    Note over P,C: 同一台电脑，两个进程
+    participant M as 模型接口（模拟）
+    Note over P: orders 服务和 get_order 都在这里
     P->>C: DEMO-1001 多少钱？
+    C->>P: tools/list，有哪些工具？
+    P-->>C: get_order，参数为订单号
     C->>M: 问题和工具定义
-    M-->>C: 请求调用 get_order
-    C->>P: 通过 stdout 发来 MCP 请求
+    M-->>C: 请求调用 mcp__orders__get_order
+    C->>P: stdout 发来 tools/call，调用 get_order
     P->>P: get_order("DEMO-1001")
-    P-->>C: 通过 stdin 回传订单，金额 29900 分
+    P-->>C: stdin 回传订单，金额 29900 分
     C->>M: 带上查到的订单再次请求
     M-->>C: 299 元
     C-->>P: 299 元
 ```
 
-一开始是 Python 调用 Claude Code，查订单时，调用方向反了过来。**真正执行 `get_order` 的还是最初提问的 Python 进程。** 图里的 `stdout` 和 `stdin` 都是相对 `claude` 子进程说的。
+注意图中间那两根接连往左的箭头，连工具名都变了。模型看到的是 `mcp__orders__get_order`，里面有服务名 `orders`。等 Claude Code 向 `orders` 发起 `tools/call`，工具名就变成了 `get_order`，参数是 `{"orderId": "DEMO-1001"}`。**第一根箭头是模型返回的工具调用请求，第二根箭头才是 MCP 调用。**
 
-所以这里有两个循环。**我写的 `async for` 在读消息，Claude Code 里面那个 Agent Loop 在推进任务。**
+Claude Code 把 MCP 消息包在 [`mcp_message` 控制请求](https://github.com/anthropics/claude-agent-sdk-python/blob/v0.2.189/src/claude_agent_sdk/_internal/query.py#L711-L743)里，从自己的标准输出发出来，等 Python 把结果写回它的标准输入。
+
+再往下翻 SDK 源码，居然又看到了[那个字典](https://github.com/anthropics/claude-agent-sdk-python/blob/v0.2.189/src/claude_agent_sdk/__init__.py#L604-L633)。SDK 用 `tools_by_name.get(tool_name)` 找到工具，校验完参数，执行 `await tool_def.handler(arguments)`。进到我写的 `claude_get_order` 里，第一行就是 `get_order(args["orderId"])`。
+
+我在提问和查订单的地方分别用 `os.getpid()` 打印了进程号，两次果然一样。**查订单一直是一次普通的函数调用。多出来的这一趟，是为了让另一个进程里的 Agent Loop 也能调到它。**
 
 ### Codex 的可执行文件又在哪儿？
 
-换成 [Codex Python SDK](https://github.com/openai/codex/tree/rust-v0.172.0/sdk/python)，还是刚才那个单测。
+再用 [Codex Python SDK](https://github.com/openai/codex/tree/rust-v0.172.0/sdk/python) 跑一遍前面修单测的例子。
 
 ```python
 from openai_codex import AsyncCodex
@@ -493,7 +550,7 @@ result = await agent.run(question, environment=None, max_turns=6)
 
 我可以换指令、加工具、给输入输出加检查，还可以用 `agent.as_tool()` 把这个助手交给另一个 Agent 调用。前面用 Codex SDK 操作的是一条 Codex 会话，这里我定义的是一个能在许多会话里反复使用的订单助手。
 
-两边当然有重叠。Codex 也能换模型、改指令、接工具，Agents SDK 也能管理会话、流式收消息、中断执行。拿同一个 `get_order` 看具体差别更直观。下面是我在 [agent-runtimes](https://github.com/puppylpg/agent-runtimes) 里试的三种接法，MCP 用来让一个程序发现并调用另一个程序提供的工具。
+两边当然有重叠。Codex 也能换模型、改指令、接工具，Agents SDK 也能管理会话、流式收消息、中断执行。拿同一个 `get_order` 看具体差别更直观。下面是我在 [agent-runtimes](https://github.com/puppylpg/agent-runtimes) 里试的三种接法。
 
 ```text
 Claude Agent SDK
@@ -510,7 +567,15 @@ Agents SDK v1
   └──────────── 同一个进程 ────────────┘
 ```
 
-同一个函数，在 [Claude 这个例子](https://github.com/puppylpg/agent-runtimes/blob/afc709a1e8d7aea3e7433325bf3224f5a07a76d8/sdks/claude-sdk/agent.py)里绕了个来回，在 [Codex 这个例子](https://github.com/puppylpg/agent-runtimes/blob/afc709a1e8d7aea3e7433325bf3224f5a07a76d8/sdks/codex-sdk/agent.py)里单独起了个服务。v1 直接回调 Python 函数。顺便再看一眼 `environment=None`，不给它配跑命令的环境，照样能查订单。这个 Python 函数用的就是应用进程自己的权限。
+假设我在 `get_order` 里打了个断点，调试器只挂在最初那个 Python 进程上。用 Claude Agent SDK，能停住。用 Agents SDK v1，也能停住。用中间这个 Codex 示例，订单都查完了，程序也没在断点处停下来。[我给 Codex 配的](https://github.com/puppylpg/agent-runtimes/blob/afc709a1e8d7aea3e7433325bf3224f5a07a76d8/sdks/codex-sdk/agent.py#L20-L32)是一条启动命令 `python -m shared.order_mcp`，得把调试器挂到[跑订单服务的那个 Python 进程](https://github.com/puppylpg/agent-runtimes/blob/afc709a1e8d7aea3e7433325bf3224f5a07a76d8/shared/order_mcp.py#L18-L32)上才行。
+
+### 只要底下是个独立的 CLI，就只能用 MCP 注册工具吗？
+
+Codex 自己就有另一种接法。我装的 `0.172.0` 里，App Server 协议已经有实验性的 [`dynamicTools`](https://github.com/openai/codex/blob/rust-v0.172.0/codex-rs/app-server-protocol/src/protocol/v2/thread.rs#L154-L160)。客户端先把工具定义告诉它，需要执行时，App Server 发一条 [`item/tool/call`](https://github.com/openai/codex/blob/rust-v0.172.0/codex-rs/app-server-protocol/src/protocol/common.rs#L1964-L1968) 请求，让客户端调完函数把结果交回来。双方直接用已有的 JSON-RPC 连接就能办到。
+
+我这版 Python SDK 还没把它封装成传函数的接口。[Codex 主分支的示例](https://github.com/openai/codex/blob/main/sdk/python/docs/python-tools.md)已经能写 `codex.with_tools(tools=[get_order])` 了。看着跟前面自己搭循环时传函数差不多，底下却仍然要来回发消息。**能直接把函数传给 SDK，和 Agent Loop 能直接调用这个函数，是两回事。**
+
+回头看 v1 的 `environment=None` 就更有意思了。Codex Core 也是编译好的 Rust 代码，加载到 Python 进程里，照样能直接回调 Python 函数。连跑命令的沙箱都没给它配，订单也查到了。这个函数用的就是应用进程自己的权限。
 
 ### 用 v1 还能自己写 Agent Loop 吗？
 
