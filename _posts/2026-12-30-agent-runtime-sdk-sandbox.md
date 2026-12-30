@@ -1,7 +1,7 @@
 ---
 title: "Agent Runtime 到底是什么？顺着 Claude Code 和 Codex 的 SDK 往下看"
 date: 2026-12-30 16:42:21 +0800
-categories: [ai]
+categories: [tech]
 tags: [agent, agent-loop, runtime, sdk, sandbox, claude-code, codex, openai]
 description: "JRE 是运行环境，JRE 自己又跑在哪儿？拆开 Claude Agent SDK 和 Codex SDK 的安装包，再看 OpenAI 的模型 API、Agents API 和 Agents SDK v0、v1，追一追到底是谁在执行 Agent Loop。"
 ---
