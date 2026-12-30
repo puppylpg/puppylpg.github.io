@@ -1,0 +1,20 @@
+_posts/2026-12-30-agent-runtime-sdk-sandbox.md
+  s_31bfdf4691ad9d::t_3f1e0d4575dbdc 5,137,139-154,156-160,164-184,188-190,196-197,199-200,202,215,553,572-578
+  s_31bfdf4691ad9d::t_2ce61102af94d8 155,161-163,185-187,203,211,213-214,216-217,221,570-571
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.10",
+  "base_commit_sha": "3345beb18e7cfac5e8c00a87d6c9f1b8c12dee3d",
+  "prompts": {},
+  "sessions": {
+    "s_31bfdf4691ad9d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c5a9-2e0b-75c2-89a4-3f3d8701269a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "puppylpg <shininglhb@163.com>"
+    }
+  }
+}
