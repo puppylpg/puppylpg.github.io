@@ -137,6 +137,8 @@ mindmap
 
 ### Claude Code 与工具链：从使用到编排
 
+**判断一次回复有没有结束，和判断会话还在不在，要分开看。** [Claude Agent SDK 分步入门](/posts/2026/12/31/claude-agent-sdk-step-by-step/)里，查完订单会收到 `ResultMessage`。这时继续用同一个客户端问“那它什么时候发货？”，请求里还带着上一笔订单的查询结果。换成新进程，就要看历史有没有保存、能否恢复。排查追问丢上下文时，可以直接检查下一次发给模型的请求里有没有上一轮的工具结果。
+
 使用层（[powerup 教程](/ai/2026/05/27/claude-code-powerup-guide/)）→ 原理层（[源码架构](/ai/2026/05/27/claude-code-source-code-architecture/)、[大型代码库](/ai/2026/06/07/claude-code-large-codebases/)、[多 Agent](/ai/2026/05/28/claude-code-multi-agent/)）→ 编排层（[Multica 三 CLI 流水线](/ai/2026/08/20/multica-multi-agent-pipeline/)）。
 
 **当前理解**：单个 coding CLI 的能力已经够用，下一个台阶是**多 agent 的编排与管理**——任务分派、进度追踪、互相复查。Multica 实验证明了三棒流水线可行，但 macOS GUI 环境和代理问题说明这条路还没铺平。
