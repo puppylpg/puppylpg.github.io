@@ -1,0 +1,21 @@
+_posts/2026-12-31-claude-agent-sdk-step-by-step.md
+  s_c60d8d87142496::t_56e074b8ca3a3b 1-2971
+_wiki/ai-llm-agent.md
+  s_c60d8d87142496::t_b5a9f3e2631730 140-141
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.10",
+  "base_commit_sha": "e8ca9668c61d7a8145edad1b6ec18c722ef64f62",
+  "prompts": {},
+  "sessions": {
+    "s_c60d8d87142496": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c79d-9bc2-7a23-b2ea-7ec7127c0406",
+        "model": "unknown"
+      },
+      "human_author": "puppylpg <shininglhb@163.com>"
+    }
+  }
+}
