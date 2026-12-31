@@ -14,17 +14,17 @@ description: "用 Python 写一个查订单的 Agent，跟着一次提问看 Cla
 
 | 步骤 | 学习内容 | 对应代码 |
 |---|---|---|
-| 01 | 如何发起一次 Agent 调用 | `agent.py` |
-| 02 | 如何配置 Agent，为什么能使用 DeepSeek | `ClaudeAgentOptions` |
-| 03 | 如何定义和注册自己的工具 | `claude_mcp.py` |
+| 01 | 如何发起一次 Agent 调用 | [`agent.py`](https://github.com/puppylpg/agent-runtimes/blob/df9e88bbc87c5f1bbf509d0cf347ee3e6178b903/sdks/claude-sdk/agent.py#L68-L91) |
+| 02 | 如何配置 Agent，为什么能使用 DeepSeek | [`ClaudeAgentOptions`](https://github.com/anthropics/claude-agent-sdk-python/blob/6c1b03f920981a5e93efae884a31fadbfabb9418/src/claude_agent_sdk/types.py#L2430) |
+| 03 | 如何定义和注册自己的工具 | [`claude_mcp.py`](https://github.com/puppylpg/agent-runtimes/blob/df9e88bbc87c5f1bbf509d0cf347ee3e6178b903/sdks/claude-sdk/claude_mcp.py#L14-L32) |
 | 04 | Agent 如何自动执行工具、多轮调用模型 | Claude Code 运行机制 |
-| 05 | 如何接收和处理执行过程中的消息 | `show_event()` |
-| 06 | 如何获取最终结果、处理异常和多轮会话 | `ResultMessage` |
+| 05 | 如何接收和处理执行过程中的消息 | [`show_event()`](https://github.com/puppylpg/agent-runtimes/blob/df9e88bbc87c5f1bbf509d0cf347ee3e6178b903/sdks/claude-sdk/main.py#L27-L41) |
+| 06 | 如何获取最终结果、处理异常和多轮会话 | [`ResultMessage`](https://github.com/anthropics/claude-agent-sdk-python/blob/6c1b03f920981a5e93efae884a31fadbfabb9418/src/claude_agent_sdk/types.py#L1766) |
 
 1. Table of Contents, ordered
 {:toc}
 
-示例使用 Python 3.12，[项目锁定的 Python SDK](https://github.com/puppylpg/agent-runtimes/blob/df9e88bbc87c5f1bbf509d0cf347ee3e6178b903/sdks/claude-sdk/pyproject.toml) 是 0.2.189，随包附带 [Claude Code 2.1.332](https://github.com/anthropics/claude-agent-sdk-python/blob/v0.2.189/src/claude_agent_sdk/_cli_version.py)。下面的代码大多是从函数中摘出的片段，带 `await` 的片段放在 `async def` 里读。最后有一份可以连问两次的完整例子。
+示例使用 Python 3.12，[项目锁定的 Python SDK](https://github.com/puppylpg/agent-runtimes/blob/df9e88bbc87c5f1bbf509d0cf347ee3e6178b903/sdks/claude-sdk/pyproject.toml) 是 0.2.189，随包附带 [Claude Code 2.1.332](https://github.com/anthropics/claude-agent-sdk-python/blob/6c1b03f920981a5e93efae884a31fadbfabb9418/src/claude_agent_sdk/_cli_version.py#L3)。下面的代码大多是从函数中摘出的片段，带 `await` 的片段放在 `async def` 里读。最后有一份可以连问两次的完整例子。
 
 想边看边试，可以在仓库根目录执行下面几行。
 
@@ -172,7 +172,7 @@ async with ClaudeSDKClient(options=options) as client:
 
 **可以只关心最终结果，但仍然需要有人读取消息流。**
 
-我们直接看 SDK 0.2.189 中 [`receive_response()` 的源码](https://github.com/anthropics/claude-agent-sdk-python/blob/v0.2.189/src/claude_agent_sdk/client.py#L602-L605)，它的核心实现只有四行。
+我们直接看 SDK 0.2.189 中 [`receive_response()` 的源码](https://github.com/anthropics/claude-agent-sdk-python/blob/6c1b03f920981a5e93efae884a31fadbfabb9418/src/claude_agent_sdk/client.py#L602-L605)，它的核心实现只有四行。
 
 ```python
 async for message in self.receive_messages():
@@ -368,7 +368,7 @@ max_budget_usd=0.5,
 | `max_turns` | 给一次提问设置 6 轮的上限 |
 | `max_budget_usd` | 按 Claude Code 的费用估算限制预算 |
 
-另外，`main.py` 中还设置了整个任务的时间限制。
+另外，[`main.py`](https://github.com/puppylpg/agent-runtimes/blob/df9e88bbc87c5f1bbf509d0cf347ee3e6178b903/sdks/claude-sdk/main.py#L95-L100) 中还设置了整个任务的时间限制。
 
 ```python
 async with asyncio.timeout(180):
@@ -806,7 +806,7 @@ result = get_order(args["orderId"])
 
 这里稍微深入一下 SDK 源码。
 
-我看了当前项目使用的 0.2.189 版本，[`@tool` 的实现](https://github.com/anthropics/claude-agent-sdk-python/blob/v0.2.189/src/claude_agent_sdk/__init__.py#L277-L363)简化后大致如下。
+我看了当前项目使用的 0.2.189 版本，[`@tool` 的实现](https://github.com/anthropics/claude-agent-sdk-python/blob/6c1b03f920981a5e93efae884a31fadbfabb9418/src/claude_agent_sdk/__init__.py#L277-L363)简化后大致如下。
 
 ```python
 def tool(name, description, input_schema):
@@ -1081,7 +1081,7 @@ async with ClaudeSDKClient(options=options) as client:
 
 实际上，它还做了一件非常重要的事情。
 
-打开 SDK 的 [client.py 源码](https://github.com/anthropics/claude-agent-sdk-python/blob/v0.2.189/src/claude_agent_sdk/client.py#L207-L244)，核心逻辑简化如下。
+打开 SDK 的 [client.py 源码](https://github.com/anthropics/claude-agent-sdk-python/blob/6c1b03f920981a5e93efae884a31fadbfabb9418/src/claude_agent_sdk/client.py#L207-L244)，核心逻辑简化如下。
 
 ```python
 # 创建用于处理通信的对象
@@ -1098,7 +1098,7 @@ await self._query.start()
 await self._query.initialize()
 ```
 
-再进入 [`Query.start()`](https://github.com/anthropics/claude-agent-sdk-python/blob/v0.2.189/src/claude_agent_sdk/_internal/query.py#L419-L422)。
+再进入 [`Query.start()`](https://github.com/anthropics/claude-agent-sdk-python/blob/6c1b03f920981a5e93efae884a31fadbfabb9418/src/claude_agent_sdk/_internal/query.py#L419-L422)。
 
 ```python
 async def start(self) -> None:
@@ -1185,7 +1185,7 @@ mcp_servers={
 }
 ```
 
-注意，真正的 MCP Server 实例仍然保留在 Python 进程中。[对应源码](https://github.com/anthropics/claude-agent-sdk-python/blob/v0.2.189/src/claude_agent_sdk/_internal/transport/subprocess_cli.py#L616-L637)
+注意，真正的 MCP Server 实例仍然保留在 Python 进程中。[对应源码](https://github.com/anthropics/claude-agent-sdk-python/blob/6c1b03f920981a5e93efae884a31fadbfabb9418/src/claude_agent_sdk/_internal/transport/subprocess_cli.py#L616-L637)
 
 随后 Claude Code 会向 Python SDK 发起 MCP 工具发现请求。
 
@@ -1339,7 +1339,7 @@ Claude Code 收到模型的 `tool_use` 后，发现它属于 `orders` 这个 SDK
 
 #### 第一步，后台任务接收并分发消息
 
-SDK [\_internal/query.py 源码](https://github.com/anthropics/claude-agent-sdk-python/blob/v0.2.189/src/claude_agent_sdk/_internal/query.py#L442-L472)简化后如下。
+SDK [\_internal/query.py 源码](https://github.com/anthropics/claude-agent-sdk-python/blob/6c1b03f920981a5e93efae884a31fadbfabb9418/src/claude_agent_sdk/_internal/query.py#L442-L472)简化后如下。
 
 ```python
 async def _read_messages(self):
@@ -1387,15 +1387,15 @@ SDK 收到 `mcp_message` 后，先从请求里取出服务名。
 server_name = "orders"
 ```
 
-然后根据注册的服务名找到对应的 MCP Server，通过[内存中的一对消息流](https://github.com/anthropics/claude-agent-sdk-python/blob/v0.2.189/src/claude_agent_sdk/_internal/sdk_mcp_bridge.py#L139-L151)把 JSON-RPC 请求交给它。
+然后根据注册的服务名找到对应的 MCP Server，通过[内存中的一对消息流](https://github.com/anthropics/claude-agent-sdk-python/blob/6c1b03f920981a5e93efae884a31fadbfabb9418/src/claude_agent_sdk/_internal/sdk_mcp_bridge.py#L139-L151)把 JSON-RPC 请求交给它。
 
-相关实现见 [query.py:711](https://github.com/anthropics/claude-agent-sdk-python/blob/v0.2.189/src/claude_agent_sdk/_internal/query.py#L711-L729)。
+相关实现见 [query.py:711](https://github.com/anthropics/claude-agent-sdk-python/blob/6c1b03f920981a5e93efae884a31fadbfabb9418/src/claude_agent_sdk/_internal/query.py#L711-L729)。
 
 #### 第三步，执行 Python 函数
 
 终于到了真正执行工具的地方。
 
-SDK 的 [\_\_init\_\_.py:625](https://github.com/anthropics/claude-agent-sdk-python/blob/v0.2.189/src/claude_agent_sdk/__init__.py#L620-L638) 中，核心逻辑如下。
+SDK 的 [\_\_init\_\_.py:625](https://github.com/anthropics/claude-agent-sdk-python/blob/6c1b03f920981a5e93efae884a31fadbfabb9418/src/claude_agent_sdk/__init__.py#L620-L638) 中，核心逻辑如下。
 
 ```python
 tool_def = tools_by_name.get(tool_name)
@@ -1426,7 +1426,7 @@ async def claude_get_order(args):
 
 #### 第四步，将结果返回给 Claude Code
 
-SDK 将工具执行结果封装为 [`control_response`](https://github.com/anthropics/claude-agent-sdk-python/blob/v0.2.189/src/claude_agent_sdk/_internal/query.py#L734-L743)，带上原来的 `request_id`，写回 Claude Code 的 stdin。
+SDK 将工具执行结果封装为 [`control_response`](https://github.com/anthropics/claude-agent-sdk-python/blob/6c1b03f920981a5e93efae884a31fadbfabb9418/src/claude_agent_sdk/_internal/query.py#L734-L743)，带上原来的 `request_id`，写回 Claude Code 的 stdin。
 
 ```mermaid
 sequenceDiagram
@@ -1554,7 +1554,7 @@ if isinstance(message, UserMessage) and isinstance(message.content, list):
 
 `receive_response()` 负责把执行过程中产生的消息交给应用。
 
-当然，实际使用时仍然应该持续消费消息，因为这个版本的 [SDK 消息队列最多缓存 100 条消息](https://github.com/anthropics/claude-agent-sdk-python/blob/v0.2.189/src/claude_agent_sdk/_internal/query.py#L258-L261)，长时间不读取可能阻塞后台任务。退出客户端也会关闭连接。
+当然，实际使用时仍然应该持续消费消息，因为这个版本的 [SDK 消息队列最多缓存 100 条消息](https://github.com/anthropics/claude-agent-sdk-python/blob/6c1b03f920981a5e93efae884a31fadbfabb9418/src/claude_agent_sdk/_internal/query.py#L258-L261)，长时间不读取可能阻塞后台任务。退出客户端也会关闭连接。
 
 ### 4.7 完整的 Agent 执行过程
 
@@ -1757,7 +1757,7 @@ if isinstance(message, SystemMessage):
 
 这是我们最需要理解的一种消息。
 
-打开 SDK 的 [types.py 源码](https://github.com/anthropics/claude-agent-sdk-python/blob/v0.2.189/src/claude_agent_sdk/types.py#L1438-L1450)，精简后如下。
+打开 SDK 的 [types.py 源码](https://github.com/anthropics/claude-agent-sdk-python/blob/6c1b03f920981a5e93efae884a31fadbfabb9418/src/claude_agent_sdk/types.py#L1438-L1450)，精简后如下。
 
 ```python
 @dataclass
@@ -1856,7 +1856,7 @@ AssistantMessage
     content = [ToolUseBlock(...)]
 ```
 
-三条 `AssistantMessage` 的 `message_id` 相同。这一版 [Python 客户端](https://github.com/anthropics/claude-agent-sdk-python/blob/v0.2.189/src/claude_agent_sdk/client.py#L260-L270)逐条解析 Claude Code 发来的消息，没有把它们合并。
+三条 `AssistantMessage` 的 `message_id` 相同。这一版 [Python 客户端](https://github.com/anthropics/claude-agent-sdk-python/blob/6c1b03f920981a5e93efae884a31fadbfabb9418/src/claude_agent_sdk/client.py#L260-L270)逐条解析 Claude Code 发来的消息，没有把它们合并。
 
 也就是说，**一次模型回复可能被 Claude Code 拆分为多条 SDK 消息，每条 SDK 消息的数据结构又允许包含多个 Block。**
 
@@ -1876,7 +1876,7 @@ async for message in client.receive_response():
 
 ### 5.4 Block 都有哪些类型？
 
-当前版本 SDK 的 [`ContentBlock` 类型定义](https://github.com/anthropics/claude-agent-sdk-python/blob/v0.2.189/src/claude_agent_sdk/types.py#L1317-L1324) 如下。
+当前版本 SDK 的 [`ContentBlock` 类型定义](https://github.com/anthropics/claude-agent-sdk-python/blob/6c1b03f920981a5e93efae884a31fadbfabb9418/src/claude_agent_sdk/types.py#L1317-L1324) 如下。
 
 ```python
 ContentBlock = (
@@ -2028,7 +2028,7 @@ if isinstance(message, UserMessage):
 }
 ```
 
-这里的解析方式针对我们自己定义的订单工具。其他工具的 [`content`](https://github.com/anthropics/claude-agent-sdk-python/blob/v0.2.189/src/claude_agent_sdk/types.py#L1268-L1274) 也可能直接是字符串或者为空。
+这里的解析方式针对我们自己定义的订单工具。其他工具的 [`content`](https://github.com/anthropics/claude-agent-sdk-python/blob/6c1b03f920981a5e93efae884a31fadbfabb9418/src/claude_agent_sdk/types.py#L1268-L1274) 也可能直接是字符串或者为空。
 
 回头看第三步的离线测试，那里写的是 `result.content[0].text`。离线客户端拿到的是 MCP 返回的对象。这里拿到的是 Claude Code 发给 SDK 的 `ToolResultBlock`，里面那项文本已经变成字典，所以用 `block.content[0]["text"]`。
 
@@ -2171,7 +2171,7 @@ ResultMessage(
 | SDK 消息 | 7 条 |
 | `ResultMessage.num_turns` | 3 |
 
-因此，在当前 SDK 0.2.189 和 Claude Code 2.1.332 的这次实验中，不能直接把 `num_turns` 等同于模型 HTTP 请求次数。SDK 的 [Python 解析器](https://github.com/anthropics/claude-agent-sdk-python/blob/v0.2.189/src/claude_agent_sdk/_internal/message_parser.py#L313-L321)直接读取了 CLI 返回的统计值。加上工具调用前的那句说明，消息从 7 条变成 8 条，HTTP 请求仍是 2 次，`num_turns` 仍是 3。仅凭这几次观察还推不出 CLI 的通用计数规则。
+因此，在当前 SDK 0.2.189 和 Claude Code 2.1.332 的这次实验中，不能直接把 `num_turns` 等同于模型 HTTP 请求次数。SDK 的 [Python 解析器](https://github.com/anthropics/claude-agent-sdk-python/blob/6c1b03f920981a5e93efae884a31fadbfabb9418/src/claude_agent_sdk/_internal/message_parser.py#L313-L321)直接读取了 CLI 返回的统计值。加上工具调用前的那句说明，消息从 7 条变成 8 条，HTTP 请求仍是 2 次，`num_turns` 仍是 3。仅凭这几次观察还推不出 CLI 的通用计数规则。
 
 ### 5.8 顺便说一下，流式输出是什么意思？
 
