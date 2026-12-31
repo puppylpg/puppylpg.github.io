@@ -1,0 +1,23 @@
+_wiki/ai-llm-agent.md
+  s_5f0686e8fb55df::t_ef38d80ace219c 138-139
+_posts/2026-12-31-claude-agent-sdk-step-by-step.md
+  s_5f0686e8fb55df::t_8ffc9625b73b22 17-19,21-22,27,175,371,809,1084,1101,1188,1342,1390,1392,1398,1429,1557,1760,1859,1879,2031,2174
+_posts/2026-12-31-codex-sdk-step-by-step.md
+  s_5f0686e8fb55df::t_4ca9912cbc098e 1-4249
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.10",
+  "base_commit_sha": "ae226d53110441cce44b30c7ae06c06b194d8e26",
+  "prompts": {},
+  "sessions": {
+    "s_5f0686e8fb55df": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c9ff-27e7-73a2-a508-f7e4569b4ad1",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "puppylpg <shininglhb@163.com>"
+    }
+  }
+}
